@@ -467,5 +467,23 @@
 "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania.": "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania.",
 "🟥 Trzecie niewykonanie: „{t}”. Czerwona kartka czeka na swoją kolej (trwa inna ławka albo oddech).": "🟥 Trzecie niewykonanie: „{t}”. Czerwona kartka czeka na swoją kolej (trwa inna ławka albo oddech).",
 "🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.": "🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.",
-"🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.": "🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka."
+"🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.": "🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.",
+
+"Dziś w aplikacji: {d} (przesunięcie względem prawdziwej daty: {n} dni). „Zamknij dobę” przesuwa datę o jeden dzień i robi to, co aplikacja robi rano: wygasza zadania, liczy kartki, strzały i nagrody. Zrzut zapamiętuje całą bazę testową, jeden naraz.": "Dziś w aplikacji: {d} (przesunięcie względem prawdziwej daty: {n} dni). „Zamknij dobę” przesuwa datę o jeden dzień i robi to, co aplikacja robi rano: wygasza zadania, liczy kartki, strzały i nagrody. Zrzut zapamiętuje całą bazę testową, jeden naraz.",
+"Nadpisz zrzut": "Nadpisz zrzut",
+"Nie masz zrzutu bazy. Zamkniętej doby nie da się cofnąć inaczej niż przywróceniem zrzutu.": "Nie masz zrzutu bazy. Zamkniętej doby nie da się cofnąć inaczej niż przywróceniem zrzutu.",
+"Nie udało się zapisać zrzutu (brak miejsca?)": "Nie udało się zapisać zrzutu (brak miejsca?)",
+"Obecna baza testowa zostanie zastąpiona zrzutem.": "Obecna baza testowa zostanie zastąpiona zrzutem.",
+"Przywrócono zrzut. Dziś: {d}": "Przywrócono zrzut. Dziś: {d}",
+"Przywróć zrzut": "Przywróć zrzut",
+"Wirtualne dni (tylko test)": "Wirtualne dni (tylko test)",
+"Zamknij bez zrzutu": "Zamknij bez zrzutu",
+"Zamknij dobę": "Zamknij dobę",
+"Zamknięto dobę. Dziś: {d}": "Zamknięto dobę. Dziś: {d}",
+"Zapisz zrzut": "Zapisz zrzut",
+"Zapisz zrzut i zamknij dobę": "Zapisz zrzut i zamknij dobę",
+"Zrzut zapisany": "Zrzut zapisany",
+"Zrzut zostanie nadpisany bieżącym stanem.": "Zrzut zostanie nadpisany bieżącym stanem.",
+"Zrzut: {a} · z bazy testowej ({k}) · dzień w aplikacji: {d} · v{v}": "Zrzut: {a} · z bazy testowej ({k}) · dzień w aplikacji: {d} · v{v}",
+"Zrzutu jeszcze nie ma.": "Zrzutu jeszcze nie ma."
 };

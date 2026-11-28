@@ -467,5 +467,23 @@
 "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania.": "🟥 Red card: “{t}”. The penalty box lasts until you do this task.",
 "🟥 Trzecie niewykonanie: „{t}”. Czerwona kartka czeka na swoją kolej (trwa inna ławka albo oddech).": "🟥 Third miss: “{t}”. The red card is waiting for its turn (another penalty box or a breather is in progress).",
 "🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.": "🟨 Yellow card: “{t}” not done. Two more misses in a row and it is a red card.",
-"🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.": "🟨🟨 Second yellow card: “{t}” not done again. This is the last warning: another miss is a red card."
+"🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.": "🟨🟨 Second yellow card: “{t}” not done again. This is the last warning: another miss is a red card.",
+
+"Dziś w aplikacji: {d} (przesunięcie względem prawdziwej daty: {n} dni). „Zamknij dobę” przesuwa datę o jeden dzień i robi to, co aplikacja robi rano: wygasza zadania, liczy kartki, strzały i nagrody. Zrzut zapamiętuje całą bazę testową, jeden naraz.": "Today in the app: {d} (offset from the real date: {n} days). “Close the day” moves the date forward by one day and does what the app does in the morning: expires tasks, counts cards, penalties and rewards. A snapshot remembers the whole test database, one at a time.",
+"Nadpisz zrzut": "Overwrite snapshot",
+"Nie masz zrzutu bazy. Zamkniętej doby nie da się cofnąć inaczej niż przywróceniem zrzutu.": "You have no database snapshot. A closed day can only be undone by restoring a snapshot.",
+"Nie udało się zapisać zrzutu (brak miejsca?)": "Could not save the snapshot (out of space?)",
+"Obecna baza testowa zostanie zastąpiona zrzutem.": "The current test database will be replaced by the snapshot.",
+"Przywrócono zrzut. Dziś: {d}": "Snapshot restored. Today: {d}",
+"Przywróć zrzut": "Restore snapshot",
+"Wirtualne dni (tylko test)": "Virtual days (test only)",
+"Zamknij bez zrzutu": "Close without a snapshot",
+"Zamknij dobę": "Close the day",
+"Zamknięto dobę. Dziś: {d}": "Day closed. Today: {d}",
+"Zapisz zrzut": "Save snapshot",
+"Zapisz zrzut i zamknij dobę": "Save snapshot and close the day",
+"Zrzut zapisany": "Snapshot saved",
+"Zrzut zostanie nadpisany bieżącym stanem.": "The snapshot will be overwritten with the current state.",
+"Zrzut: {a} · z bazy testowej ({k}) · dzień w aplikacji: {d} · v{v}": "Snapshot: {a} · from the test database ({k}) · app day: {d} · v{v}",
+"Zrzutu jeszcze nie ma.": "No snapshot yet."
 };

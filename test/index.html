@@ -123,7 +123,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.24.1</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.25.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -134,11 +134,13 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.24.1',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.25.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
 function seedTest(){try{const p=localStorage.getItem(PK);if(!p)return{ok:false,empty:true};localStorage.setItem(TK,p);try{localStorage.setItem(TMK,JSON.stringify({at:Date.now(),bytes:p.length}))}catch(e){}return{ok:true,bytes:p.length}}catch(e){return{ok:false,err:(e&&e.name)||'error'}}}
+const VDK='kanban-vd-test',SNK='kanban-snap-test';let VDAY=0;if(IS_TEST){try{VDAY=Math.max(0,Math.min(3650,parseInt(localStorage.getItem(VDK)||'0',10)||0))}catch(e){}}
+const nowD=()=>new Date(Date.now()+VDAY*864e5);
 let SEED=null;
 if(IS_TEST){try{if(localStorage.getItem(TK)===null)SEED=seedTest()}catch(e){}}
 
@@ -167,7 +169,7 @@ const tr=(k,p)=>{let s=(LG[LANG]&&LG[LANG][k])||k;if(p)for(const n in p)s=s.spli
 const LOC=()=>LANG==='en'?'en-GB':'pl-PL',dm=s=>new Date(s+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'numeric'});
 const DN=d=>tr(['nd','pn','wt','śr','cz','pt','sb'][d]);
 let tab='prog',ideas=false,per=4,smore=null,sort=false,tsort=false,ssort=null,open=null,pos={},sopen=null,stsort=null,pendingSW=null,pfilter='all';
-const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>ds(new Date());
+const pad=n=>String(n).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>ds(nowD());
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const ink=h=>{const L=lum(h);return 1.05/(L+.05)>=(L+.05)/.068?'#ffffff':'#1f2430'};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -326,18 +328,18 @@ function coin(d){const b=S.coins;S.coins=Math.max(0,b+d);return S.coins-b}
 function doneToast(x,id){const c=(S.log.find(l=>l.id===id)||{}).c||0;c>0?toastU(tr('Zdobywasz {c}',{c}),id,c):toastU(tr('Zrobione: {n}',{n:x.t}),id,0)}
 function done(x){const id=uid(),l={id,tid:x.id,area:x.area,tpl:x.tpl||null,title:x.t,date:today(),res:'done',c:coin(S.rate.d),...prg(x)};S.log.push(l);x.st=x.tpl?'closed':'done';
  if(x.tpl&&S.cm[x.tpl]){const sn=penDone(S,x.tpl,today());if(sn){l.cs=sn;if(sn.b)PEN_J=x.t}}return id}
-function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return ds(d)}
+function addDays(n){const d=nowD();d.setDate(d.getDate()+n);return ds(d)}
 function postpone(x,date){fail(x,today());if(date&&!x.tpl){x.at=date;place(x,'bottom')}save();render();toast(date?tr('Odłożono do {d}. Przyczynę dodasz w zakładce Zrobione.',{d:dm(date)}):tr('Odłożono na listę „Do zrobienia”. Przyczynę dodasz w zakładce Zrobione.'))}
 function postponeSheet(x){const o=[[1,'Jutro'],[2,'Za 2 dni'],[7,'Za tydzień']].map(([n,l])=>[addDays(n),l]);
  sheet(`<h3>${tr('Odłożyć do kiedy?')}</h3><div class=row><button class="sm pri" id=pn0>${tr('Bez terminu')}</button></div><div class=row>${o.map(([d,l],i)=>`<button class=sm id=pq${i}>${tr(l)}<small>${dm(d)}</small></button>`).join('')}</div><label>${tr('Wybierz datę')}<input id=pd type=date min="${addDays(1)}"></label><div class=row><button class=sm id=px>${tr('Anuluj')}</button><button class="sm pri" id=pg>${tr('Odłóż')}</button></div>`);
  $('dlg').onclick=null;$('px').onclick=()=>$('dlg').close();$('pn0').onclick=()=>{$('dlg').close();postpone(x,null)};o.forEach(([d],i)=>{$('pq'+i).onclick=()=>{$('dlg').close();postpone(x,d)}});$('pg').onclick=()=>{const v=$('pd').value;if(!v||v<=today())return $('pd').focus();$('dlg').close();postpone(x,v)}}
 function sched(){const td=today();S.tasks.filter(t=>t.st==='todo'&&t.at&&t.at<=td&&t.rep.k==='none'&&!t.tpl&&!pauseOn(S,t.area,td)).forEach(t=>{const lt=t.at<td&&pauseOn(S,t.area,t.at)?t.at:null;delete t.at;toDay(t);if(lt){t.late=lt;put(t)}})}
-function penEv(e){const t=esc(e.title),yd=ds(new Date(Date.now()-864e5)),dd=e.d&&e.d!==yd&&e.d!==today()?` <span class=mu>· ${dm(e.d)}</span>`:'';
+function penEv(e){const t=esc(e.title),yd=ds(new Date(nowD().getTime()-864e5)),dd=e.d&&e.d!==yd&&e.d!==today()?` <span class=mu>· ${dm(e.d)}</span>`:'';
  const m=e.k==='y1'?tr('🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.',{t}):e.k==='y2'?tr('🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.',{t}):e.k==='w'?tr('🟥 Trzecie niewykonanie: „{t}”. Czerwona kartka czeka na swoją kolej (trwa inna ławka albo oddech).',{t}):tr('🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania.',{t})+`<br><b>${tr('Kara: {p}',{p:esc(e.pt)})}</b>`;
  return `<div class=rb style="margin:10px 0;display:block">${m}${dd}</div>`}
 function showPen(){const ev=S.pen.ev.slice();$('dlg').onclick=null;sheet(`<h3>${tr('Kartki')}</h3>`+ev.map(penEv).join('')+`<div class=row><button class="sm pri" id=pok>OK</button></div>`);
  const clr=()=>{S.pen.ev=[];save();$('dlg').onclose=null;render();setTimeout(showRecap,350)};$('pok').onclick=()=>{clr();$('dlg').close()};$('dlg').onclose=clr}
-function showRecap(){if(S.pen&&S.pen.ev.length&&!$('dlg').open){showPen();return}const rc=S.recap||[];if(!rc.length){ddMaybeShow();return}const yd=ds(new Date(Date.now()-864e5)),tot=rc.reduce((a,i)=>a+i.c,0),all=rc.every(i=>i.d===yd);
+function showRecap(){if(S.pen&&S.pen.ev.length&&!$('dlg').open){showPen();return}const rc=S.recap||[];if(!rc.length){ddMaybeShow();return}const yd=ds(new Date(nowD().getTime()-864e5)),tot=rc.reduce((a,i)=>a+i.c,0),all=rc.every(i=>i.d===yd);
  const items=rc.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t.localeCompare(b.t,LANG));
  const ttl=tot>0?`${esc(tr('Tracisz {c}',{c:tot}))} <i class="coin gray"></i> ${tr(all?'za wczoraj':'za minione dni')}`:tr('Wygasłe zadania');
  $('dlg').onclick=null;sheet(`<h3>${ttl}</h3><p class=mu>${tr('Wygasły, bo nie zostały zrobione w swoim dniu:')}</p>`+items.map(i=>`<div class=rb style="margin:8px 0"><span style="flex:1">${esc(i.t)}${i.k?' '+i.n+'/'+i.k:''}<span class=mu>${i.d!==yd?' · '+dm(i.d):''}</span></span>${i.c>0?`<span>−${i.c} <i class="coin gray" style="width:18px;height:18px;margin-left:2px"></i></span>`:''}</div>`).join('')+`<div class=row><button class="sm pri" id=ok2>OK</button></div>`);
@@ -540,7 +542,7 @@ function onKeep(v){const old=S.keep||0,td=today();
   S=q.c;S.keep=v;S.cmp={at:Date.now(),ent:q.ent,tasks:q.tasks,saved:q.saved};log('i','compact','manual ent='+q.ent+' tasks='+q.tasks+' saved='+q.saved);dgSoon(true);save();dl.close();toast(tr('Uporządkowano: {n} wpisów, zwolniono ok. {kb} KB',{n:q.ent,kb:Math.max(1,Math.round(q.saved/1024))}),4000)};
  $('kx').onclick=()=>dl.close();$('kb1').onclick=()=>go(true);if($('kb0'))$('kb0').onclick=()=>go(false)}
 /* --- pauza: logika i interfejs --- */
-function genRep(guard,areas){const w=new Date().getDay(),td=today();
+function genRep(guard,areas){const w=nowD().getDay(),td=today();
  S.tasks.filter(t=>t.rep.k!=='none'&&t.st==='todo'&&(!areas||areas.includes(t.area))&&!pauseOn(S,t.area,td)&&(t.rep.k==='daily'||t.rep.days.includes(w))).forEach(t=>{if(!S.tasks.some(x=>x.tpl===t.id&&(x.st==='prog'||(guard&&x.date===td))))toDay(t)})}
 const pausedNow=()=>S.areas.filter(a=>pauseOn(S,a.id,today())).map(a=>a.id);
 function afterPauseChange(before){const rel=before.filter(id=>!pauseOn(S,id,today()));if(rel.length){sched();genRep(true,rel)}save();render()}
@@ -565,6 +567,12 @@ function penBox(){const q=S.pen,td=today(),ids=Object.keys(S.cm),ex=[tr('50 pomp
   +`<h3>${tr('Zobowiązania')}</h3>`+(cl||`<p class=mu>${tr('Brak. Włącz zobowiązanie w edycji zadania cyklicznego.')}</p>`)
   +(br>0?`<p class=mu>${tr('Oddech po ławce: jeszcze dni: {n}. W tym czasie nie pada nowa kara.',{n:br})}</p>`:'')
   +`<h3>${tr('Statystyki')}</h3><p class=mu>${tr('Czerwone kartki: {n}',{n:q.h.length+(q.b?1:0)})}</p>`+hs}
+function snapGet(){try{const t=localStorage.getItem(SNK);return t?JSON.parse(t):null}catch(e){return null}}
+function snapSave(){try{localStorage.setItem(SNK,JSON.stringify({at:Date.now(),vd:VDAY,v:V,src:K,day:today(),s:S}));log('i','snap','save vd='+VDAY);return true}catch(e){toast(tr('Nie udało się zapisać zrzutu (brak miejsca?)'),4000);return false}}
+function vdBox(){const sn=snapGet(),at=sn?new Date(sn.at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'}):'';
+ return`<div class=c style="border-left-color:#d97706 !important"><div style="font-weight:700;margin-bottom:4px">${tr('Wirtualne dni (tylko test)')}</div><div class=mu style="margin-bottom:10px">${tr('Dziś w aplikacji: {d} (przesunięcie względem prawdziwej daty: {n} dni). „Zamknij dobę” przesuwa datę o jeden dzień i robi to, co aplikacja robi rano: wygasza zadania, liczy kartki, strzały i nagrody. Zrzut zapamiętuje całą bazę testową, jeden naraz.',{d:dm(today()),n:VDAY})}</div><div class=row><button class="sm pri" data-a=vdnext>${tr('Zamknij dobę')}</button><button class=sm data-a=snapsave>${tr('Zapisz zrzut')}</button><button class=sm data-a=snaprest${sn?'':' disabled'}>${tr('Przywróć zrzut')}</button></div><p class=mu>${sn?tr('Zrzut: {a} · z bazy testowej ({k}) · dzień w aplikacji: {d} · v{v}',{a:esc(at),k:esc(sn.src||''),d:dm(sn.day),v:esc(sn.v||'')}):tr('Zrzutu jeszcze nie ma.')}</p></div>`}
+function vdNext(){VDAY++;try{localStorage.setItem(VDK,String(VDAY))}catch(e){}log('i','vday','+1 -> '+today());roll();render();showRecap();toast(tr('Zamknięto dobę. Dziś: {d}',{d:dm(today())}),2500)}
+function snapRestore(){const sn=snapGet();if(!sn||!sn.s)return toast(tr('Zrzutu jeszcze nie ma.'));S=sn.s;migrate(S);penInit(S);VDAY=Math.max(0,sn.vd|0);try{localStorage.setItem(VDK,String(VDAY))}catch(e){}save();log('i','snap','restore vd='+VDAY);roll();render();toast(tr('Przywrócono zrzut. Dziś: {d}',{d:dm(today())}),3000)}
 function pauseSheet(id){const td=today(),p=id?S.pauses.find(x=>x.id===id):null;if(id&&!p)return;const started=!!p&&p.from<=td,ar=p&&p.areas?p.areas:S.areas.map(a=>a.id);
  sheet(`<h3>${tr(p?'Zmień pauzę':'Zaplanuj pauzę')}</h3><label>${tr('Od')}<input id=pzf type=date value="${p?p.from:td}" min="${td}" ${started?'disabled':''}></label><label>${tr('Do')}<input id=pzt type=date value="${p?p.to:aAdd(td,6)}" min="${td}"></label>`
   +`<div class=mu style="margin:10px 0 2px">${tr('Listy objęte pauzą')}</div>${S.areas.map(a=>`<div><label class=ck><input type=checkbox class=pza value="${a.id}" ${ar.includes(a.id)?'checked':''}>${esc(a.name)}</label></div>`).join('')}`
@@ -685,8 +693,8 @@ function statExtra(f,from){const pc={};f.forEach(l=>{if(aKind(l)==='p'){const t0
  if(sp.n)h+=`<h3>${tr('Sprinty')}</h3><p class=mu>${tr('Sprinty w tym okresie: {n}, razem {m} min.',{n:sp.n,m:sp.m})}</p>`;
  return h}
 /* --- tygodnie --- */
-const wd0=()=>(new Date().getDay()+6)%7;
-const wstart=o=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-wd0()-7*o)};
+const wd0=()=>(nowD().getDay()+6)%7;
+const wstart=o=>{const n=nowD();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-wd0()-7*o)};
 const wend=(o,part)=>{const s=wstart(o);return new Date(s.getFullYear(),s.getMonth(),s.getDate()+(part?wd0():6))};
 const cnt=(o,part,r='done')=>{const a=ds(wstart(o)),b=ds(wend(o,part));let n=S.log.filter(l=>l.res===r&&l.area===S.area&&l.date>=a&&l.date<=b).length;if(!part){const w=wkGet(S,S.area,a);if(w)n+=r==='done'?w.d:w.f+w.p}return n};
 /* --- widoki --- */
@@ -727,9 +735,9 @@ function vDone(){const c0=cnt(0,1),c1=cnt(1,1),f0=cnt(0,1,'fail'),d=c0-c1,p=c0+f
  const pzs=w.map((_,i)=>pauseWeekDays(S,S.area,ds(wstart(7-i)))>0),pzCmp=pauseWeekDays(S,S.area,ds(wstart(0)))+pauseWeekDays(S,S.area,ds(wstart(1)))>0;
  const svg=`<svg viewBox="0 0 320 90" width="100%" role="img" aria-label="${tr('Zrobione zadania w ostatnich 8 tygodniach')}">${w.map((v,i)=>{const h=Math.round(56*v/mx);return`<rect x="${i*40+6}" y="${72-h}" width="28" height="${h}" rx="4" fill="var(--done)" opacity="${i===7?1:.4}"${pzs[i]?' fill-opacity=".25" stroke="var(--done)" stroke-width="1.5" stroke-dasharray="3 2"':''}/><text x="${i*40+20}" y="${66-h}" text-anchor="middle" font-size="11" fill="var(--mu)">${v}</text>`}).join('')}<text x="6" y="86" font-size="10" fill="var(--mu)">${tr('8 tygodni temu')}</text><text x="314" y="86" font-size="10" text-anchor="end" fill="var(--mu)">${tr('ten tydzień')}</text></svg>`;
  let h=balCard()+`<div class=c style="margin-bottom:14px"><div class=big>${c0}</div><div>${tr('zrobione w tym tygodniu')}</div><div class=mu>${tr('skuteczność {p} (zrobione wobec nieudanych i odłożonych)',{p})}</div><div class=mu>${pzCmp?tr('Tydzień z pauzą: bez porównania z poprzednim.'):tr('{d} względem tych samych dni zeszłego tygodnia (tam: {c})',{d:(d>=0?'▲ +':'▼ ')+d,c:c1})}</div>${svg}${pzs.some(Boolean)?`<div class=mu>${tr('Przerywany słupek: tydzień z pauzą.')}</div>`:''}</div><div class=c style="margin-bottom:14px"><div class=r><div class=ti><span class=big style="font-size:32px">🪙 ${S.coins}</span><span class=mu> ${tr('Saldo')}</span></div><button class="sm pri" data-a=shop>${tr('Sklepik')}</button></div></div>`;
- const a=ds(new Date(Date.now()-6*864e5)),l=S.log.filter(x=>x.res==='done'&&x.area===S.area&&x.date>=a).sort((x,y)=>x.date<y.date?1:-1);
+ const a=ds(new Date(nowD().getTime()-6*864e5)),l=S.log.filter(x=>x.res==='done'&&x.area===S.area&&x.date>=a).sort((x,y)=>x.date<y.date?1:-1);
  if(!l.length)h+='<p class=empty>'+tr('W ostatnich 7 dniach nic jeszcze nie zrobiono. Pierwsze ✓ pojawi się tutaj.')+'</p>';else{
- let cur='';l.forEach(x=>{if(x.date!==cur){cur=x.date;const dd=new Date(x.date+'T12:00:00');h+=`<div class=day>${x.date===today()?tr('Dziś'):x.date===ds(new Date(Date.now()-864e5))?tr('Wczoraj'):dd.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'})}</div>`}
+ let cur='';l.forEach(x=>{if(x.date!==cur){cur=x.date;const dd=new Date(x.date+'T12:00:00');h+=`<div class=day>${x.date===today()?tr('Dziś'):x.date===ds(new Date(nowD().getTime()-864e5))?tr('Wczoraj'):dd.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'})}</div>`}
   const t=S.tasks.find(y=>y.id===x.tid);h+=`<div class=c><div class=r><div class=ti data-a=tgd data-id="${x.id}">${t&&t.imp?'<b class=st>★</b>':''}${esc(x.title)}${t&&t.time?`<span class=tm>${t.time}</span>`:''}</div>${b('undo',x.id,tr('Cofnij'),'sm')}</div>${open===x.id?`<div class=ds>${t&&t.d?esc(t.d).replace(/\n/g,'<br>'):'<em>'+tr('Brak opisu')+'</em>'}${t&&t.steps&&t.steps.length?'<div style="margin:8px 0">'+t.steps.map(q=>`<div class="mu stp"${q.d?' style="text-decoration:line-through"':''}>${q.d?'✓':'○'} ${esc(q.t)}</div>`).join('')+'</div>':''}</div>`:''}</div>`});}
  const pendList=pend().filter(l=>l.area===S.area),ar=S.tasks.filter(x=>x.st==='arch'&&x.area===S.area);
  if(pendList.length)h+=`<h3 style="margin-top:24px">${tr('Bez przyczyny: nieudane i odłożone ({n})',{n:pendList.length})}</h3>`+pendList.map(l=>`<div class=c><div>${esc(l.title)}${l.cnt?` ${l.n}/${l.cnt}`:''} <span class=mu>${l.date}</span></div><select data-ch=r data-id="${l.id}"><option value="">${tr('Wybierz przyczynę')}</option>${rs().map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>${l.tpl?'':`<select data-ch=d data-id="${l.id}" style="margin-top:6px"><option value=todo ${l.dec==='todo'?'selected':''}>${tr('Zadanie wraca do „Do zrobienia”')}</option><option value=cancel ${l.dec==='cancel'?'selected':''}>${tr('Zadanie idzie do archiwum')}</option></select>`}</div>`).join('');
@@ -771,7 +779,7 @@ function vSet(){
  const appB=(IS_TEST?'':envBox)+`<h3>${tr('Diagnostyka')}</h3><div class=c><div class=r><div class=ti data-a=tab data-tab=diag>${tr('Wersje, aktualizacje, dziennik, raport')}<span class=dgd data-st="${dgStatus()}"></span></div><span class=mu>›</span></div></div>`;
  const pz0=(S.pauses||[]).filter(p=>p.to>=today()).sort((a,b)=>a.from<b.from?-1:1)[0],pzSub=pz0?(pz0.from<=today()?tr('trwa do {d}',{d:dm(pz0.to)}):tr('zaplanowana: {d}',{d:dm(pz0.from)})):tr('brak');
  const lookSub=`${curTh?esc(curTh.name[LANG]||curTh.name.pl):''} · ${LANG==='pl'?'Polski':'English'} · ${tr('doodle')}: ${S.dd.on?tr('wł.'):tr('wył.')}`;
- const h=(IS_TEST?envBox:'')
+ const h=(IS_TEST?envBox+vdBox():'')
   +sg('lists',tr('Listy i przyczyny'),tr('Listy: {a} · przyczyny: {r}',{a:S.areas.length,r:rl.length}),lists)
   +sg('coins',tr('Monety i sklepik'),tr('+{d} / −{f} · nagrody: {n}',{d:S.rate.d,f:S.rate.f,n:S.shop.length}),noH3(coins))
   +sg('pause',tr('Pauza'),pzSub,noH3(pauseBox()))
@@ -786,7 +794,7 @@ function bar(){const e=$('bar');e.className=tab==='prog'||tab==='todo'?'bar':'';
  e.innerHTML=tab==='prog'?q(tr('Dodaj zadanie na dziś'))+`<button class=sm data-a=sort>${sort?'✓<small>'+tr('gotowe')+'</small>':'⇅<small>'+tr('kolejność')+'</small>'}</button>`:tab==='todo'?q(tr(ideas?'Dodaj pomysł':'Dodaj zadanie do zrobienia'))+`<button class=sm data-a=tsort>${tsort?'✓<small>'+tr('gotowe')+'</small>':'⇅<small>'+tr('kolejność')+'</small>'}</button>`:''}
 function i18n(){const mi=$('mis');if(mi)mi.innerHTML=tr('Pliki aplikacji mają inną wersję niż wgrana.')+' <button class="sm" data-a="dfix">'+tr('Napraw')+'</button>';document.documentElement.lang=LANG;const tb={todo:'Do zrobienia',prog:'Dzisiaj',done:'Zrobione',stat:'Statystyki'};for(const k in tb)document.querySelector('.tab[data-tab='+k+']').textContent=tr(tb[k]);document.querySelector('.gear').setAttribute('aria-label',tr('Ustawienia'))}
 function inks(){const cs=getComputedStyle(document.body),g=n=>cs.getPropertyValue(n).trim(),set=(n,v)=>/^#[0-9a-f]{6}$/i.test(v)&&document.body.style.setProperty(n,ink(v));set('--ai',g('--ac'));set('--di',g('--done'));set('--bi',g('--bad'))}
-function render(){i18n();document.documentElement.classList.toggle('bench',penGray(S,today()));pos[document.body.dataset.tab]=scrollY;document.body.dataset.tab=tab;
+function render(){i18n();if(IS_TEST){const tb=$('test-badge');if(tb)tb.textContent=VDAY?'TEST · '+dm(today()):'TEST'}document.documentElement.classList.toggle('bench',penGray(S,today()));pos[document.body.dataset.tab]=scrollY;document.body.dataset.tab=tab;
  document.querySelectorAll('header [data-tab]').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab||(tab==='diag'&&t.dataset.tab==='set')));
  document.body.style.setProperty('--area',(S.areas.find(a=>a.id===S.area)||S.areas[0]).color);$('main').innerHTML=({todo:vTodo,prog:vProg,done:vDone,stat:vStat,set:vSet,diag:vDiag})[tab]();bar();ab();inks()}
 /* --- formularz --- */
@@ -850,6 +858,9 @@ pnex:(x,el)=>{const i=$('pni');if(i){i.value=el.dataset.t;i.focus()}},
 penshow:()=>penShow(),
 pned:(x,el)=>{const p=S.pn.find(q=>q.id===el.dataset.id);if(!p)return;sheet(`<h3>${tr('Zmień karę')}</h3><label>${tr('Treść kary')}<input id=pnt maxlength=120 value="${esc(p.t)}"></label><p class=mu>${tr('Kara nie powinna być bolesna ani szkodliwa dla zdrowia. Odpowiadasz za nią sam.')}</p><div class=row><button class=sm id=ax>${tr('Anuluj')}</button><button class="sm pri" id=as>${tr('Zapisz')}</button></div>`);$('dlg').onclick=null;$('ax').onclick=()=>$('dlg').close();$('as').onclick=()=>{const r=penPunEdit(S,p.id,$('pnt').value);if(!r.ok)return r.why==='busy'?toast(tr('Ta kara trwa: zmienisz ją po zdjęciu ławki.'),4000):$('pnt').focus();save();$('dlg').close();render()}},
 pndel:(x,el)=>{const p=S.pn.find(q=>q.id===el.dataset.id);if(!p)return;ask(tr('Usunąć karę „{t}”?',{t:esc(p.t)}),[[tr('Usuń'),'y']],()=>{const r=penPunDel(S,p.id);if(!r.ok)return toast(r.why==='last'?tr('To jedyna kara, a masz włączone zobowiązania. Najpierw je wyłącz.'):tr('Ta kara trwa: usuniesz ją po zdjęciu ławki.'),5000);save();render()})},
+vdnext:()=>{if(!IS_TEST)return;if(snapGet())return vdNext();ask(tr('Nie masz zrzutu bazy. Zamkniętej doby nie da się cofnąć inaczej niż przywróceniem zrzutu.'),[[tr('Zapisz zrzut i zamknij dobę'),'s'],[tr('Zamknij bez zrzutu'),'n']],v=>{if(v==='s'&&!snapSave())return;vdNext()})},
+snapsave:()=>{if(!IS_TEST)return;const go=()=>{if(snapSave()){render();toast(tr('Zrzut zapisany'),2500)}};if(snapGet())ask(tr('Zrzut zostanie nadpisany bieżącym stanem.'),[[tr('Nadpisz zrzut'),'y']],go);else go()},
+snaprest:()=>{if(!IS_TEST||!snapGet())return;ask(tr('Obecna baza testowa zostanie zastąpiona zrzutem.'),[[tr('Przywróć zrzut'),'y']],snapRestore)},
 pznew:()=>pauseSheet(null),pzedit:(x,el)=>pauseSheet(el.dataset.id),pzend:(x,el)=>endPause(el.dataset.id),pzdel:(x,el)=>{S.pauses=S.pauses.filter(q=>q.id!==el.dataset.id);save();render()},
  dchk:()=>{runCheck()},
  dinst:()=>{navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.waiting){pendingSW=r.waiting;log('i','install-now','skip-waiting requested');r.waiting.postMessage('skip')}}).catch(()=>{})},

@@ -1,4 +1,4 @@
-# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.23.1, test 1.24.1 (system kar))
+# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.23.1, test 1.25.0 (system kar, wirtualne dni))
 
 ## Czym jest
 Prywatna aplikacja do zadań (PWA) na GitHub Pages. Jeden plik `index.html` (cała logika), dane w `localStorage`, bez serwera. Interfejs po polsku, tłumaczenia EN w `lang/*.js` (funkcja `tr('polski tekst')`, każdy nowy tekst musi mieć wpis w `lang/pl.js` i `lang/en.js`; `tools/check.py` pilnuje).
@@ -24,6 +24,9 @@ Porządkowanie danych (agregacja do tygodni, transakcyjnie z weryfikacją sum), 
 3. Po jego zgodzie paczka **„produkcja”** (pliki z `test/` bajt w bajt do katalogu głównego + `doodle/` + `README.md` + `tools/`).
 4. **Zawsze najpierw testy na katalogu roboczym, dopiero potem pakowanie**, a potem weryfikacja na czystym zrzucie (oryginał + poprzednia produkcja + zmiany + produkcja).
 5. Po „zrób produkcję” użytkownik oczekuje: paczka zip + krótka instrukcja wgrania + opis zmian + jak cofnąć.
+
+## Wirtualne dni i zrzut (tylko `test/`, od 1.25.0)
+Ustawienia (test) → „Wirtualne dni”: **Zamknij dobę** (przesuwa datę o 1 dzień i uruchamia poranne rozliczenie: wygasanie, kartki, strzały, nagrody), **Zapisz zrzut** / **Przywróć zrzut** (jeden zrzut całej bazy testowej + przesunięcie dat, klucz `kanban-snap-test`; przesunięcie w `kanban-vd-test`). Zegar dni to `nowD()`; w produkcji przesunięcie jest zawsze 0. Rzeczy na czasie rzeczywistym (sprint, timery) nie przesuwają się.
 
 ## Testy (`cd tools && npm ci`)
 `python3 tools/check.py` (składnia, wersje, pliki, tłumaczenia, izolacja testu), `node agg.test.mjs`, `pause.test.mjs`, `doodle.test.mjs`, `balance.test.mjs` (rdzeń bez DOM), `pen.test.mjs`, `node smoke.mjs` (uruchamia aplikację w jsdom 24.1.3, ok. 390 asercji, ~2 min). Nowe funkcje dostają testy jednostkowe i dymne; warto robić „mutacje” (psuć kod i sprawdzać, czy testy zawodzą).

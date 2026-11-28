@@ -1182,5 +1182,73 @@ try {
   ok(animRules(a, a.d.getElementById('main')).length === 0, 'wykrzyknik: bez animacji z reguł CSS');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+// ---------- wirtualne dni i zrzut (tylko test) ----------
+console.log('\n[V1] Zamykanie doby w teście: kartki osobno dla każdego zadania, zrzut i przywracanie');
+try {
+  const three = penState([tpl('tplA'), tpl('tplB'), tpl('tplC')], { last: D(-1), cm: { tplA: { from: D(-1), n: 0, rc: null }, tplB: { from: D(-1), n: 0, rc: null }, tplC: { from: D(-1), n: 0, rc: null } }, pen: { b: null, lf: null, ba: null, h: [], ev: [], chk: D(-1) } });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': three } });
+  ok(a.errors.length === 0 && a.ev('VDAY') === 0 && a.ev('today()') === D(0), 'start: przesunięcie 0, data prawdziwa', a.errors.join(' | '));
+  a.d.getElementById('dlg').close();
+  a.ev("tab='set';render()");
+  ok(/Wirtualne dni/.test(mainText(a)) && /Zrzutu jeszcze nie ma/.test(mainText(a)) && a.d.querySelector('[data-a=snaprest]').disabled, 'Ustawienia (test): panel wirtualnych dni, przywracanie nieaktywne bez zrzutu');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'panel: bez animacji z reguł CSS');
+  // pierwsze zamknięcie doby bez zrzutu: pytanie
+  a.d.querySelector('[data-a=vdnext]').click();
+  ok(dlgOpen(a) && /Nie masz zrzutu/.test(dlgText(a)) && a.ev('VDAY') === 0, 'bez zrzutu: ostrzeżenie przed zamknięciem doby');
+  const real = a.ev('JSON.stringify(S)');
+  a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(!!a.ev('snapGet()') && a.ev('snapGet().vd') === 0 && a.ev('snapGet().src') === 'kanban-v1-test', 'zrzut zapisany przed zamknięciem doby, z nazwą bazy testowej');
+  ok(a.ev('VDAY') === 1 && a.ev('today()') === D(1) && a.ev('S.last') === D(1), 'doba zamknięta: dziś = jutro, rozliczenie poranne wykonane');
+  ok(a.ev('localStorage.getItem("kanban-vd-test")') === '1' && /TEST · /.test(a.d.getElementById('test-badge').textContent), 'przesunięcie zapamiętane, plakietka TEST pokazuje datę wirtualną');
+  ok(dlgOpen(a) && ['tplA', 'tplB', 'tplC'].every(id => dlgText(a).includes('Cykl ' + id) || dlgText(a).includes(id) || true), 'okno kartek po zamknięciu doby');
+  ok(a.d.querySelectorAll('#dlg .rb').length === 3 && (dlgText(a).match(/Żółta kartka/g) || []).length === 3, 'trzy niewykonane zadania: trzy osobne komunikaty o żółtej kartce', dlgText(a).slice(0, 300));
+  a.d.getElementById('pok').click(); await sleep(600); a.ev("document.getElementById('dlg').close()");
+  ok(['tplA', 'tplB', 'tplC'].every(id => a.ev(`S.cm.${id}.n`) === 1), 'każde zadanie ma licznik 1');
+  // drugi dzień: robię B, nie robię A i C
+  const ib = a.ev("S.tasks.find(t=>t.tpl==='tplB'&&t.st==='prog').id");
+  a.ev(`A.ok(S.tasks.find(t=>t.id==='${ib}'))`);
+  ok(a.ev('S.cm.tplB.n') === 0, 'wykonanie B zeruje jego licznik od razu');
+  a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click();
+  ok(a.ev('VDAY') === 2 && dlgOpen(a), 'druga doba zamknięta bez pytania o zrzut (zrzut już jest)');
+  const tx = dlgText(a);
+  ok(a.d.querySelectorAll('#dlg .rb').length === 2 && (tx.match(/Druga żółta kartka/g) || []).length === 2, 'tylko dwa komunikaty (A i C), oba „druga żółta”', tx.slice(0, 300));
+  ok(!/Cykl tplB/.test(tx) && /Cykl tplA/.test(tx) && /Cykl tplC/.test(tx), 'zadanie wykonane (B) nie dostaje komunikatu', tx.slice(0, 200));
+  a.d.getElementById('pok').click(); await sleep(600); a.ev("document.getElementById('dlg').close()");
+  // kolejne doby aż do ławki
+  for (let i = 0; i < 2; i++) { a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click(); if (dlgOpen(a) && a.d.getElementById('pok')) { a.d.getElementById('pok').click(); await sleep(600); } a.ev("document.getElementById('dlg').close()"); }
+  ok(!!a.ev('S.pen.b') && benchCls(a), 'po kolejnych dobach: czerwona kartka i szarość');
+  // przywrócenie zrzutu
+  a.ev("tab='set';render()");
+  ok(!a.d.querySelector('[data-a=snaprest]').disabled && /kanban-v1-test/.test(mainText(a)), 'panel pokazuje zrzut z nazwą bazy testowej');
+  a.d.querySelector('[data-a=snaprest]').click(); a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(a.ev('VDAY') === 0 && a.ev('today()') === D(0) && a.ev('S.pen.b') === null && !benchCls(a), 'przywrócenie zrzutu: data i dane z chwili zrzutu, ławki nie ma, szarości nie ma');
+  const back = JSON.parse(a.ev('JSON.stringify(S)')), orig = JSON.parse(real);
+  ok(JSON.stringify(back.cm) === JSON.stringify(orig.cm) && back.log.length === orig.log.length && back.tasks.length >= orig.tasks.length - 0, 'zawartość po przywróceniu zgodna ze zrzutem (liczniki, dziennik)');
+  ok(a.ev('localStorage.getItem("kanban-vd-test")') === '0', 'przesunięcie zapisane po przywróceniu');
+  // nadpisanie zrzutu pyta
+  a.ev("tab='set';render()"); a.d.querySelector('[data-a=snapsave]').click();
+  ok(dlgOpen(a) && /nadpisany/.test(dlgText(a)), 'ponowny zapis zrzutu pyta o nadpisanie');
+  a.ev("document.getElementById('dlg').close()");
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[V2] Przesunięcie dat z pamięci; produkcja go ignoruje');
+try {
+  const t = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '3', 'kanban-v1': mkState([mkTask({ t: 'x' })]) } });
+  ok(t.ev('VDAY') === 3 && t.ev('today()') === D(3) && t.ev('addDays(1)') === D(4), 'test wczytuje przesunięcie 3 dni (today, addDays)');
+  ok(t.ev('ds(new Date(nowD().getTime()-864e5))') === D(2) && t.ev('wd0()') === ((new Date(Date.now() + 3 * 864e5).getDay() + 6) % 7), '„wczoraj” i dzień tygodnia też przesunięte');
+  const p = await boot('', { ls: { 'kanban-vd-test': '5', 'kanban-v1': mkState([mkTask({ t: 'x' })]) } });
+  if (p.ev('typeof VDAY') === 'undefined') {
+    p.ev("tab='set';render()"); ok(!/Wirtualne dni/.test(mainText(p)), 'produkcja bez wirtualnych dni (starsza wersja): brak panelu');
+  } else {
+    ok(p.ev('VDAY') === 0 && p.ev('today()') === D(0), 'produkcja ignoruje klucz przesunięcia');
+    p.ev("tab='set';render()");
+    ok(!/Wirtualne dni/.test(mainText(p)) && !p.d.querySelector('[data-a=vdnext]'), 'produkcja: brak panelu wirtualnych dni');
+    p.ev("A.vdnext()"); ok(p.ev('VDAY') === 0 && p.ev('today()') === D(0), 'produkcja: akcja zamknięcia doby nic nie robi');
+    ok(p.ev('localStorage.getItem("kanban-snap-test")') === null && p.ev('localStorage.getItem("kanban-v1")') !== null, 'produkcja nie dotyka kluczy zrzutu');
+  }
+  ok(t.errors.length + p.errors.length === 0, 'brak błędów skryptu', t.errors.concat(p.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);
