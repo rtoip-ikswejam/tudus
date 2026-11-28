@@ -123,7 +123,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.25.1</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.25.2</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -134,7 +134,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.25.1',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.25.2',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -406,8 +406,8 @@ function pauseHeld(s,p){const ar=new Set(p.areas||(s.areas||[]).map(a=>a.id));re
 /* PEN-BEGIN: system kar (zobowiązania, żółte i czerwone kartki, karna ławka). Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/pen.test.mjs. Wymaga bloków AGG (aDt, aKind) i PAUSE (aAdd, pauseOn).
    Dane: s.cm[idSzablonu]={from,n,rc,bs,pd,pid}: from=pierwszy dzień, który się liczy (dzień włączenia), n=porażki z rzędu (max 3), rc=dzień 3. porażki,
    bs=początek karnej ławki (zadanie stoi na 3 i dostało czerwoną kartkę), pd=dzień ostatniej wylosowanej kary, pid=jej id.
-   Karna ławka trwa, dopóki zadanie stoi na 3, czyli do jego wykonania; każdy kolejny dzień niewykonania daje nową karę (losowanie bez zwracania z s.pn).
-   s.pn[]={id,t,u} własna lista kar (u=1 zablokowana do wyczerpania puli). s.pen={h,ev,chk}: h=historia wylosowanych kar {tpl,title,pt,d}, ev=komunikaty do pokazania, chk=ostatni rozliczony dzień. */
+   Karna ławka trwa, dopóki zadanie stoi na 3, czyli do jego wykonania; każdy kolejny dzień niewykonania daje nową karę, ale **najwyżej jedną dziennie** (niezależnie od liczby zadań na ławce; losowanie bez zwracania z s.pn).
+   s.pn[]={id,t,u} własna lista kar (u=1 zablokowana do wyczerpania puli). s.pen={h,ev,chk}: h=historia wylosowanych kar {tpl,title(zadania po przecinku),pt,d}, jedna na dzień, ev=komunikaty do pokazania, chk=ostatni rozliczony dzień. */
 const PEN_MAX=6,PEN_LIM=3,PEN_HIST=100,PEN_EV=20,PEN_TXT=120,PEN_DATE=/^\d{4}-\d\d-\d\d$/;
 const penRec=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const penStr=v=>typeof v==='string'&&PEN_DATE.test(v)?v:null;
@@ -416,6 +416,9 @@ function penInit(s){if(!penRec(s.cm))s.cm={};
  s.pn=(Array.isArray(s.pn)?s.pn:[]).filter(p=>p&&typeof p.id==='string'&&typeof p.t==='string'&&p.t.trim()).slice(0,PEN_MAX).map(p=>({id:p.id,t:p.t.slice(0,PEN_TXT),u:p.u?1:0}));
  if(!penRec(s.pen))s.pen={};const q=s.pen;
  if(!Array.isArray(q.h))q.h=[];q.h=q.h.filter(x=>penRec(x)).map(x=>({tpl:x.tpl,title:x.title,pt:x.pt,d:x.d||x.from||null}));
+
+ /* dane sprzed 1.25.1 liczyły zobowiązanie od następnego dnia; teraz od dnia włączenia */
+ if(('lf' in q)||('b' in q)||('br' in q)||('ba' in q))for(const id of Object.keys(s.cm)){const e=s.cm[id];if(penRec(e)&&penStr(e.from))e.from=aAdd(e.from,-1)}
  /* migracja z 1.24/1.25: jedna ławka z oddechem -> ławka wynika z liczników, oddechu nie ma */
  if(penRec(q.b)&&typeof q.b.tpl==='string'){const e=s.cm[q.b.tpl];if(e&&penRec(e)){e.bs=e.bs||penStr(q.b.from);e.pd=e.pd||penStr(q.b.from);e.pid=e.pid||q.b.pid||null;e.n=PEN_LIM;e.rc=null;q.h.push({tpl:q.b.tpl,title:q.b.title,pt:q.b.pt,d:q.b.from})}}
  delete q.b;delete q.lf;delete q.ba;delete q.br;
@@ -446,9 +449,10 @@ function penSettle(s,td,rng){penInit(s);penSanitize(s,true);const q=s.pen,ids=Ob
    else if(v==='f'){if(e.n<PEN_LIM){e.n++;if(e.n===PEN_LIM)e.rc=d;else q.ev.push({k:'y'+e.n,tpl:id,title:t.t,d})}if(e.n>=PEN_LIM)failed.add(id)}}
   const m=aAdd(d,1);
   if(m<=td){const due=ids.filter(id=>{const e=s.cm[id],t=penTpl(s,id);return e&&t&&e.n>=PEN_LIM&&!pauseOn(s,t.area,m)})
-    .sort((a,b)=>(s.cm[a].rc||'')<(s.cm[b].rc||'')?-1:(s.cm[a].rc||'')>(s.cm[b].rc||'')?1:a<b?-1:1);
-   for(const id of due){const e=s.cm[id],t=penTpl(s,id),first=!e.pd;if(!e.bs)e.bs=m;
-    if(m===td&&s.pn.length&&(!e.pd||failed.has(id))){const p=penPick(s,rng);if(p){e.pd=m;e.pid=p.id;q.h.push({tpl:id,title:t.t,pt:p.t,d:m});q.ev.push({k:first?'r':'r2',tpl:id,title:t.t,pt:p.t,d:m})}}}}}
+    .sort((a,b)=>(s.cm[a].rc||'')<(s.cm[b].rc||'')?-1:(s.cm[a].rc||'')>(s.cm[b].rc||'')?1:a<b?-1:1),act=[];let first=false;
+   for(const id of due){const e=s.cm[id];if(!e.bs)e.bs=m;if(m===td&&s.pn.length&&(!e.pd||failed.has(id))){act.push(id);if(!e.pd)first=true}}
+   /* jedna kara dziennie, niezależnie od liczby zadań na ławce; liczniki rosną osobno */
+   if(act.length){const p=penPick(s,rng);if(p){const tt=act.map(id=>penTpl(s,id).t).join(', ');for(const id of act){s.cm[id].pd=m;s.cm[id].pid=p.id}q.h.push({tpl:act[0],title:tt,pt:p.t,d:m});q.ev.push({k:first?'r':'r2',tpl:act[0],title:tt,pt:p.t,d:m})}}}}
  if(!q.chk||q.chk<last)q.chk=last;
  if(q.ev.length>PEN_EV)q.ev=q.ev.slice(-PEN_EV);if(q.h.length>PEN_HIST)q.h=q.h.slice(-PEN_HIST);
  return q.ev.length-ev0}
@@ -553,12 +557,13 @@ function pauseBox(){const td=today(),ps=(S.pauses||[]).filter(p=>p.to>=td).sort(
   +ps.map(p=>`<div class=c><div class=r><div class=ti>${dm(p.from)} – ${dm(p.to)}<div class=mu style="font-weight:400">${esc(an(p))}${p.from<=td?' · '+tr('trwa'):''}</div></div><div class=bt>${b('pzedit',p.id,tr('Zmień'),'sm')}${p.from<=td?b('pzend',p.id,tr('Zakończ teraz'),'sm'):b('pzdel',p.id,tr('Usuń'),'sm no')}</div></div></div>`).join('')
   +`<div class=row><button class="sm pri" data-a=pznew>${tr('Zaplanuj pauzę')}</button></div>`}
 const PCARD=['','🟨','🟨🟨','🟥'];
-function penBenchRows(){const td=today();return penBenched(S).map(id=>{const t=S.tasks.find(x=>x.id===id);return t?{id,t,e:S.cm[id],pens:S.pen.h.filter(h=>h.tpl===id&&h.d===td)}:null}).filter(Boolean)}
+const penToday=()=>S.pen.h.filter(h=>h.d===today());
+function penBenchRows(){return penBenched(S).map(id=>{const t=S.tasks.find(x=>x.id===id);return t?{id,t,e:S.cm[id]}:null}).filter(Boolean)}
 function penBenchName(){const r=penBenchRows();return r.length?esc(r[0].t.t)+(r.length>1?' +'+(r.length-1):''):''}
-function penBan(){const rs=penBenchRows();if(!rs.length)return'';return`<div class=c style="border-left-color:var(--bad)"><div class=r><div class=ti>🟥 ${tr('Karna ławka')}${rs.map(r=>`<div class=mu style="font-weight:400">${esc(r.t.t)}${r.pens.length?' · '+tr('kara na dziś: {p}',{p:esc(r.pens.map(h=>h.pt).join('; '))}):''}</div>`).join('')}</div><button class=sm data-a=penshow>${tr('Szczegóły')}</button></div></div>`}
-function penShow(){const rs=penBenchRows();if(!rs.length)return;const td=today();
- const body=rs.map(r=>{const days=Math.max(1,Math.round((aDt(td)-aDt(r.e.bs))/864e5)+1),pz=pauseOn(S,r.t.area,td);
-  return`<div class=c style="display:block"><b>${esc(r.t.t)}</b><div class=mu>${tr('Na ławce od {d} (dni: {n}). Zdejmie ją zrobienie tego zadania; każdy kolejny dzień bez zrobienia to nowa kara.',{d:dm(r.e.bs),n:days})}</div>${r.pens.length?`<div style="margin-top:6px"><b>${r.pens.map(h=>tr('Kara na dziś: {p}',{p:esc(h.pt)})).join('<br>')}</b></div>`:`<div class=mu style="margin-top:6px">${tr('Na dziś kary nie ma. Następna rano, jeśli zadanie nie zostanie zrobione.')}</div>`}${pz?`<div class=mu>${tr('Trwa pauza tej listy: ławka czeka do jej końca.')}</div>`:''}</div>`}).join('');
+function penBan(){const rs=penBenchRows();if(!rs.length)return'';const pt=penToday();return`<div class=c style="border-left-color:var(--bad)"><div class=r><div class=ti>🟥 ${tr('Karna ławka')}<div class=mu style="font-weight:400">${rs.map(r=>esc(r.t.t)).join(', ')}</div>${pt.length?`<div class=mu style="font-weight:400">${tr('kara na dziś: {p}',{p:esc(pt[pt.length-1].pt)})}</div>`:''}</div><button class=sm data-a=penshow>${tr('Szczegóły')}</button></div></div>`}
+function penShow(){const rs=penBenchRows();if(!rs.length)return;const td=today(),pt=penToday();
+ const body=`<div class=c style="display:block">${pt.length?`<b>${tr('Kara na dziś: {p}',{p:esc(pt[pt.length-1].pt)})}</b>`:`<div class=mu>${tr('Na dziś kary nie ma. Następna rano, jeśli zadanie nie zostanie zrobione.')}</div>`}</div>`+rs.map(r=>{const days=Math.max(1,Math.round((aDt(td)-aDt(r.e.bs))/864e5)+1),pz=pauseOn(S,r.t.area,td);
+  return`<div class=c style="display:block"><b>${esc(r.t.t)}</b><div class=mu>${tr('Na ławce od {d} (dni: {n}). Zdejmie ją zrobienie tego zadania; każdy kolejny dzień bez zrobienia to nowa kara.',{d:dm(r.e.bs),n:days})}</div>${pz?`<div class=mu>${tr('Trwa pauza tej listy: ławka czeka do jej końca.')}</div>`:''}</div>`}).join('');
  const oth=Object.keys(S.cm).filter(id=>!rs.some(r=>r.id===id)&&S.cm[id].n>0).map(id=>({e:S.cm[id],t:S.tasks.find(x=>x.id===id)})).filter(o=>o.t);
  $('dlg').onclick=null;sheet(`<h3>🟥 ${tr('Karna ławka')}</h3>${body}<p class=mu>${tr('Kara obowiązuje tego samego dnia. Jest dodatkiem: nie odhaczasz jej, liczy się zrobienie zadania.')}</p>${oth.length?`<p class=mu>${tr('Pozostałe liczniki:')} ${oth.map(o=>esc(o.t.t)+' '+PCARD[Math.min(3,o.e.n)]).join(' · ')}</p>`:''}<div class=row><button class="sm pri" id=pcl>OK</button></div>`);$('pcl').onclick=()=>$('dlg').close()}
 function penBox(){const q=S.pen,td=today(),ids=Object.keys(S.cm),ex=[tr('50 pompek'),tr('5 zł do skarbonki'),tr('20 minut sprzątania')];

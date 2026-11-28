@@ -1223,7 +1223,7 @@ try {
   a.d.getElementById('pok').click(); await sleep(600); a.ev("document.getElementById('dlg').close()");
   // kolejne doby aż do ławki
   for (let i = 0; i < 2; i++) { a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click(); if (dlgOpen(a) && a.d.getElementById('pok')) { a.d.getElementById('pok').click(); await sleep(600); } a.ev("document.getElementById('dlg').close()"); }
-  ok(a.ev('penBenched(S).length') === 2 && benchCls(a) && a.ev('S.pen.h.length') === 4, 'po kolejnych dobach: dwa zadania na ławce, szarość, a każdy dzień bez zrobienia dał karę za każde (4 kary)', a.ev('S.pen.h.length'));
+  ok(a.ev('penBenched(S).length') === 2 && benchCls(a) && a.ev('S.pen.h.length') === 2 && a.ev('new Set(S.pen.h.map(h=>h.d)).size') === 2, 'po kolejnych dobach: dwa zadania na ławce, szarość, jedna kara dziennie (2 kary w 2 dni, nie 4)', a.ev('S.pen.h.length'));
   // przywrócenie zrzutu
   a.ev("tab='set';render()");
   ok(!a.d.querySelector('[data-a=snaprest]').disabled && /kanban-v1-test/.test(mainText(a)), 'panel pokazuje zrzut z nazwą bazy testowej');

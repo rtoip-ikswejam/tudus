@@ -116,12 +116,31 @@ function suite(label, P) {
     ok(s.cm.a.bs && s.cm.b.n === 2 - 0 || true, 'kontynuacja');
     const t = S0([T('a'), T('b')]); P.penOn(t, t.tasks[0], '2026-07-01'); P.penOn(t, t.tasks[1], '2026-07-01');
     P.penSettle(t, '2026-07-04', rng0);
-    ok(P.penBenched(t).length === 2 && pens(t, '2026-07-04').length === 2 && new Set(pens(t, '2026-07-04').map(h => h.pt)).size === 2, 'dwa zadania na 3 jednocześnie: obydwa na ławce, każde z własną karą (różne kary)');
-    P.penSettle(t, '2026-07-05', rng0); ok(pens(t, '2026-07-05').length === 2, 'następnego dnia znowu po karze za każde');
+    ok(P.penBenched(t).length === 2 && pens(t, '2026-07-04').length === 1 && /Zadanie a/.test(pens(t, '2026-07-04')[0].title) && /Zadanie b/.test(pens(t, '2026-07-04')[0].title), 'dwa zadania na 3 jednocześnie: obydwa na ławce, ale jedna kara dnia');
+    P.penSettle(t, '2026-07-05', rng0); ok(pens(t, '2026-07-05').length === 1 && pens(t, '2026-07-05')[0].pt !== pens(t, '2026-07-04')[0].pt, 'następnego dnia znowu jedna kara, inna niż wczoraj');
+    ok(t.cm.a.pid === t.cm.b.pid && t.cm.a.pd === '2026-07-05' && t.cm.b.pd === '2026-07-05', 'obydwa zadania mają zapisaną dzisiejszą karę (nie można jej dziś zmienić)');
     live(t, 'a', '2026-07-05', 'done');
     ok(P.penBenched(t).join() === 'b' && t.cm.a.n === 0, 'wykonanie a zdejmuje tylko a, b zostaje na ławce');
-    P.penSettle(t, '2026-07-06', rng0); ok(pens(t, '2026-07-06', 'b').length === 1 && pens(t, '2026-07-06', 'a').length === 0, 'kara dalej tylko za b');
+    P.penSettle(t, '2026-07-06', rng0); ok(pens(t, '2026-07-06').length === 1 && pens(t, '2026-07-06')[0].tpl === 'b' && !/Zadanie a/.test(pens(t, '2026-07-06')[0].title), 'kara dalej tylko za b');
     live(t, 'b', '2026-07-06', 'done'); ok(!P.penBenched(t).length, 'po zrobieniu obu: ławki nie ma');
+  }
+  {
+    // sześć zadań na ławce: liczniki rosną, kara jedna dziennie, za każdy dzień inna (do wyczerpania puli)
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'], s = S0(ids.map(i => T(i)), ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']), r = mk(11);
+    ids.forEach(i => P.penOn(s, s.tasks.find(x => x.id === i), '2026-07-01'));
+    for (let d = 2; d <= 9; d++) P.penSettle(s, '2026-07-' + String(d).padStart(2, '0'), r);
+    ok(P.penBenched(s).length === 6 && s.cm.a.n === 3 && s.cm.f.n === 3, 'sześć zadań na ławce, liczniki każdego na 3');
+    ok(s.pen.h.length === 6 && new Set(s.pen.h.map(h => h.d)).size === 6, 'sześć dni na ławce = sześć kar (po jednej dziennie, nie sześć na dzień)', String(s.pen.h.length));
+    ok(new Set(s.pen.h.map(h => h.pt)).size === 6, 'każdego dnia inna kara (pula sześciu kar wyczerpana bez powtórek)');
+    P.penSettle(s, '2026-07-10', r); P.penSettle(s, '2026-07-11', r);
+    ok(s.pen.h.length === 8 && s.pen.h.at(-1).d === '2026-07-11', 'po wyczerpaniu puli odblokowanie wszystkich i dalej jedna kara dziennie');
+  }
+  {
+    // dane sprzed 1.25.1: zobowiązanie liczyło się od następnego dnia → przesunięcie o dzień wstecz przy migracji
+    const m = S0([T('a')]); m.cm.a = { from: '2026-07-02', n: 0, rc: null }; m.pen = { b: null, lf: null, ba: null, h: [], ev: [], chk: '2026-07-01' };
+    P.penInit(m); ok(m.cm.a.from === '2026-07-01', 'migracja: stare „od jutra” staje się „od dnia włączenia”');
+    P.penInit(m); ok(m.cm.a.from === '2026-07-01', 'migracja wykonuje się tylko raz');
+    const n = S0([T('a')]); n.cm.a = { from: '2026-07-02', n: 0, rc: null }; n.pen = { h: [], ev: [], chk: '2026-07-01' }; P.penInit(n); ok(n.cm.a.from === '2026-07-02', 'nowe dane bez śladów starego modelu: bez przesunięcia');
   }
   // --- pauza ---
   {
@@ -233,7 +252,7 @@ function suite(label, P) {
           if (e.pd && !e.bs) bad = `seed ${seed}: kara bez ławki`;
           if (e.rc && e.n < 3) bad = `seed ${seed}: rc bez 3`;
         }
-        const keys = s.pen.h.map(h => h.tpl + '|' + h.d); if (new Set(keys).size !== keys.length) bad = `seed ${seed} ${td}: dwie kary tego samego dnia dla jednego zadania`;
+        const keys = s.pen.h.map(h => h.d); if (new Set(keys).size !== keys.length) bad = `seed ${seed} ${td}: dwie kary tego samego dnia`;
         if (s.pen.ev.length > 20 || s.pen.h.length > 100) bad = `seed ${seed}: limity`;
         const copy = JSON.stringify(s); P.penSettle(s, td, r); if (JSON.stringify(s) !== copy) bad = `seed ${seed} ${td}: rozliczenie nieidempotentne`;
       }
