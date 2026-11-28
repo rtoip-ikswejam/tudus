@@ -1025,13 +1025,13 @@ const toastText = a => { const t = a.d.querySelector('.toast'); return t ? t.tex
 const dlgOpen = a => a.ev("document.getElementById('dlg').hasAttribute('open')");
 const dlgText = a => a.d.getElementById('dlg').textContent;
 const benchCls = a => a.ev("document.documentElement.classList.contains('bench')");
-const fire = (id = 'tplA') => penState([tpl(id)], { last: D(-1), dd: { on: true }, cm: { [id]: { from: D(-3), n: 0, rc: null } }, pen: { b: null, lf: null, ba: null, h: [], ev: [], chk: D(-4) } });
+const fire = (id = 'tplA') => penState([tpl(id)], { last: D(-1), dd: { on: true }, cm: { [id]: { from: D(-3), n: 0, rc: null } }, pen: { h: [], ev: [], chk: D(-4) } });
 
 console.log('\n[P1] Start bez zobowiązań i kar: bez błędów, brak szarości, grupa w Ustawieniach');
 try {
   const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ t: 'Zwykłe' })]) } });
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
-  ok(a.ev('Object.keys(S.cm).length') === 0 && a.ev('S.pn.length') === 0 && a.ev('S.pen.b') === null, 'dane kar domyślnie puste (żadnych kar w kodzie)');
+  ok(a.ev('Object.keys(S.cm).length') === 0 && a.ev('S.pn.length') === 0 && a.ev('penBenched(S).length') === 0, 'dane kar domyślnie puste (żadnych kar w kodzie)');
   ok(!benchCls(a), 'brak szarości');
   a.ev("tab='set';render()");
   ok(/Karna ławka/.test(mainText(a)) && /Lista jest pusta/.test(mainText(a)) && /nie są bolesne ani szkodliwe/.test(mainText(a)), 'Ustawienia: grupa „Karna ławka” z ostrzeżeniem o szkodliwych karach');
@@ -1065,7 +1065,7 @@ try {
   a.ev("form(S.tasks.find(t=>t.id==='tplN'))");
   ok(a.ev("document.getElementById('fcm').disabled") === false && !a.ev("document.getElementById('fcm').checked"), 'szablon bez zobowiązania: pole aktywne, odznaczone');
   a.ev("document.getElementById('fcm').checked=true"); a.d.getElementById('fs').click();
-  ok(a.ev("!!S.cm.tplN")  && a.ev('S.cm.tplN.from') === D(1) && a.ev('S.cm.tplN.n') === 0, 'włączone zobowiązanie liczy się od jutra');
+  ok(a.ev("!!S.cm.tplN")  && a.ev('S.cm.tplN.from') === D(0) && a.ev('S.cm.tplN.n') === 0, 'włączone zobowiązanie liczy się od dziś (porażka za dziś wpadnie jutro rano)');
   a.ev("toDay(S.tasks.find(t=>t.id==='tplN'))");
   const inst = a.ev("S.tasks.find(t=>t.tpl==='tplN'&&t.st==='prog').id");
   a.ev(`form(S.tasks.find(t=>t.id==='${inst}'))`);
@@ -1094,7 +1094,7 @@ console.log('\n[P3] Czerwona kartka rano, ławka, szarość, wykonanie, cofnięc
 try {
   const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': fire() } });
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
-  ok(a.ev('S.cm.tplA.n') === 3 && !!a.ev('S.pen.b') && a.ev('S.pen.b.from') === a.ev('today()') && a.ev('S.pen.b.tpl') === 'tplA', 'trzy dni bez wykonania (D-3…D-1): ławka od dziś');
+  ok(a.ev('S.cm.tplA.n') === 3 && a.ev('penBenched(S).length') === 1 && a.ev('S.cm.tplA.bs') === a.ev('today()') && a.ev('S.pen.h.length') === 1, 'trzy dni bez wykonania (D-3…D-1): ławka od dziś i pierwsza kara');
   ok(dlgOpen(a) && /Czerwona kartka/.test(dlgText(a)) && /pompek|skarbonki/.test(dlgText(a)), 'po starcie okno z czerwoną kartką i wylosowaną karą');
   ok(!a.d.querySelector('.ddw'), 'doodle nie pojawia się na ławce (mimo włączonego)');
   a.d.getElementById('pok').click();
@@ -1105,7 +1105,7 @@ try {
   ok(!!a.d.querySelector('[data-a=penshow]') && /Karna ławka/.test(mainText(a)), 'w „Dzisiaj” baner karnej ławki');
   ok(/🟥/.test(mainText(a)), 'przy zadaniu czerwona kartka (znaczek)');
   a.d.querySelector('[data-a=penshow]').click();
-  ok(/Kara na dziś/.test(dlgText(a)) && /trzy niewykonania z rzędu/.test(dlgText(a)), 'szczegóły: powód i kara na dziś');
+  ok(/Kara na dziś/.test(dlgText(a)) && /Na ławce od/.test(dlgText(a)), 'szczegóły: od kiedy na ławce i kara na dziś');
   a.d.getElementById('pcl').click();
   ok(!dlgOpen(a), 'szczegóły zamknięte');
   // ławki nie da się obejść: archiwizacja, wyłączenie, usunięcie kary
@@ -1114,23 +1114,21 @@ try {
   a.ev("A.adel(null,{dataset:{id:'a1'}})");
   ok(a.ev('S.areas.length') === 2 && /zobowiązaniem/.test(toastText(a)) && !a.d.getElementById('ad'), 'usunięcie listy z zobowiązaniem zablokowane');
   a.ev("tab='set';render()");
-  const busy = a.ev('S.pen.b.pid');
-  ok(!a.d.querySelector(`[data-a=pndel][data-id="${busy}"]`) && /trwa teraz/.test(mainText(a)), 'kara, która trwa, nie ma przycisków edycji ani usuwania');
+  const busy = a.ev('S.cm.tplA.pid');
+  ok(!a.d.querySelector(`[data-a=pndel][data-id="${busy}"]`) && /zmienisz ją jutro/.test(mainText(a)), 'kara obowiązująca dziś nie ma przycisków edycji ani usuwania');
   a.ev("tab='prog';render()");
   // wykonanie zdejmuje ławkę
   const iid = a.ev("S.tasks.find(t=>t.tpl==='tplA'&&t.st==='prog').id");
   a.ev(`A.ok(S.tasks.find(t=>t.id==='${iid}'))`);
-  ok(a.ev('S.pen.b') === null && a.ev('S.cm.tplA.n') === 0 && a.ev('S.pen.lf') === a.ev('today()') && a.ev('S.pen.h.length') === 1, 'wykonanie zadania: ławka zdjęta, licznik 0, wpis w historii, początek oddechu');
+  ok(a.ev('penBenched(S).length') === 0 && a.ev('S.cm.tplA.n') === 0 && a.ev('S.pen.h.length') === 1, 'wykonanie zadania: ławka zdjęta, licznik 0, historia kar zostaje');
   ok(!benchCls(a), 'szarość zdjęta od razu');
   await sleep(1800);
   ok(/Karna ławka zdjęta/.test(toastText(a)), 'komunikat o zdjęciu ławki');
-  ok(a.ev('penBreath(S,addDays(1))') === 2 && a.ev('penBreath(S,addDays(3))') === 0, 'oddech: jutro 2 dni, za 3 dni koniec');
-  a.ev("tab='set';render()"); ok(/Oddech po ławce/.test(mainText(a)) || a.ev('penBreath(S,today())') === 0, 'Ustawienia pokazują oddech (lub jego brak w dniu zdjęcia)');
   // cofnięcie
   const lid = a.ev("S.log.find(l=>l.res==='done'&&l.tpl==='tplA').id");
   a.ev(`A.ud(null,{dataset:{id:'${lid}'}})`);
-  ok(!!a.ev('S.pen.b') && a.ev('S.cm.tplA.n') === 3 && a.ev('S.pen.h.length') === 0 && a.ev('S.pen.lf') === null && benchCls(a), 'cofnięcie wykonania w ten sam dzień przywraca ławkę i szarość');
-  ok(JSON.parse(a.w.localStorage.getItem('kanban-v1-test')).pen.b.tpl === 'tplA', 'ławka zapisana w pamięci');
+  ok(a.ev('penBenched(S).length') === 1 && a.ev('S.cm.tplA.n') === 3 && a.ev('S.cm.tplA.pd') === a.ev('today()') && benchCls(a), 'cofnięcie wykonania w ten sam dzień przywraca ławkę, licznik i szarość');
+  ok(JSON.parse(a.w.localStorage.getItem('kanban-v1-test')).cm.tplA.bs === a.ev('today()'), 'ławka zapisana w pamięci');
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
@@ -1140,7 +1138,7 @@ try {
     tpl('tplB'), tpl('tplC'),
     mkTask({ id: 'iB', t: 'Cykl tplB', tpl: 'tplB', st: 'prog', exp: false, date: D(-1), ord: 0 }),
     mkTask({ id: 'iC', t: 'Cykl tplC', tpl: 'tplC', st: 'prog', exp: false, date: D(-1), ord: 1 }),
-  ], { last: D(-1), coins: 10, cm: { tplB: { from: D(-1), n: 0, rc: null }, tplC: { from: D(0), n: 0, rc: null } }, pen: { b: null, lf: null, ba: null, h: [], ev: [], chk: D(-2) } }) } });
+  ], { last: D(-1), coins: 10, cm: { tplB: { from: D(-1), n: 0, rc: null }, tplC: { from: D(0), n: 0, rc: null } }, pen: { h: [], ev: [], chk: D(-2) } }) } });
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
   ok(a.ev("S.log.filter(l=>l.tid==='iB'&&l.res==='fail'&&l.k==='f').length") === 1 && a.ev('S.coins') < 10, 'kopia z zobowiązaniem wygasa jak zadanie wygasające (porażka k=f, monety)');
   ok(a.ev('S.cm.tplB.n') === 1 && !a.ev('S.pen.b'), 'tplB: żółta kartka 1/3, bez kary');
@@ -1155,22 +1153,31 @@ try {
 
 console.log('\n[P5] Pauza listy: ławka zostaje, szarość zdjęta; sprzątanie danych');
 try {
-  const base = { last: today(), cm: { tplA: { from: D(-9), n: 3, rc: null } }, pen: { b: { tpl: 'tplA', title: 'Cykl tplA', pt: '50 pompek', pid: 'p1', from: D(-2), area: 'a1' }, lf: null, ba: null, h: [], ev: [], chk: D(-1) }, dd: { on: true } };
+  const base = { last: today(), cm: { tplA: { from: D(-9), n: 3, rc: null, bs: D(-2), pd: D(-2), pid: 'p1' } }, pen: { h: [], ev: [], chk: D(-1) }, dd: { on: true } };
   const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], base) } });
-  ok(!!a.ev('S.pen.b') && benchCls(a), 'bez pauzy: ławka i szarość');
+  ok(a.ev('penBenched(S).length') === 1 && benchCls(a), 'bez pauzy: ławka i szarość');
   const b = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { ...base, pauses: [PZ(-1, 5)] }) } });
-  ok(!!b.ev('S.pen.b') && !benchCls(b), 'w pauzie listy: ławka zachowana, ale bez szarości');
+  ok(b.ev('penBenched(S).length') === 1 && !benchCls(b), 'w pauzie listy: ławka zachowana, ale bez szarości');
   b.ev("tab='prog';render()"); ok(!!b.d.querySelector('[data-a=penshow]'), 'baner ławki nadal dostępny');
   const c = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { ...base, cm: { ...base.cm, ghost: { from: D(-1), n: 1, rc: null } } }) } });
   ok(c.ev('S.cm.ghost') === undefined && !!c.ev('S.cm.tplA'), 'zobowiązanie bez szablonu usunięte przy starcie (kontrola spójności)');
   const d = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([], { ...base, cm: { tplA: base.cm.tplA } }) } });
-  ok(d.ev('S.cm.tplA') === undefined && d.ev('S.pen.b') === null, 'szablon zniknął: zobowiązanie i ławka znikają (bez zablokowania aplikacji)');
+  ok(d.ev('S.cm.tplA') === undefined && d.ev('penBenched(S).length') === 0 && !benchCls(d), 'szablon zniknął: zobowiązanie i ławka znikają (bez zablokowania aplikacji)');
   ok(a.errors.length + b.errors.length + c.errors.length + d.errors.length === 0, 'brak błędów skryptu', [a, b, c, d].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[P5b] Migracja danych z 1.24/1.25 (stara ławka w S.pen.b)');
+try {
+  const legacy = penState([tpl('tplA')], { last: today(), cm: { tplA: { from: D(-9), n: 3, rc: null } }, pen: { b: { tpl: 'tplA', title: 'Cykl tplA', pt: '50 pompek', pid: 'p1', from: D(-2), area: 'a1' }, lf: D(-30), ba: 'a1', br: 1, h: [{ tpl: 'tplA', title: 'Cykl tplA', pt: 'x', from: D(-40), to: D(-35) }], ev: [], chk: D(-1) } });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': legacy } });
+  ok(a.errors.length === 0, 'start ze starymi danymi bez błędów', a.errors.join(' | '));
+  ok(a.ev('penBenched(S).length') === 1 && a.ev('S.cm.tplA.bs') === D(-2) && a.ev("'b' in S.pen") === false && a.ev("'lf' in S.pen") === false && a.ev('S.pen.h.length') === 2, 'stara ławka przeniesiona do licznika, oddech usunięty, historia w nowym formacie');
+  ok(benchCls(a), 'szarość działa po migracji');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
 console.log('\n[P6] Odłożenie nie jest porażką, świadoma porażka jest; kopia zapasowa zachowuje dane');
 try {
-  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { last: D(-1), cm: { tplA: { from: D(-1), n: 0, rc: null } }, pen: { b: null, lf: null, ba: null, h: [], ev: [], chk: D(-1) } }) } });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { last: D(-1), cm: { tplA: { from: D(-1), n: 0, rc: null } }, pen: { h: [], ev: [], chk: D(-1) } }) } });
   const i1 = a.ev("S.tasks.find(t=>t.tpl==='tplA'&&t.st==='prog').id");
   a.ev(`A.no(S.tasks.find(t=>t.id==='${i1}'))`);
   ok(a.ev("S.log.some(l=>l.tpl==='tplA'&&l.k==='p')") && !a.ev("S.log.some(l=>l.tpl==='tplA'&&l.k==='f')"), 'odłożenie dziennej kopii: wpis k=p (neutralny)');
@@ -1216,12 +1223,12 @@ try {
   a.d.getElementById('pok').click(); await sleep(600); a.ev("document.getElementById('dlg').close()");
   // kolejne doby aż do ławki
   for (let i = 0; i < 2; i++) { a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click(); if (dlgOpen(a) && a.d.getElementById('pok')) { a.d.getElementById('pok').click(); await sleep(600); } a.ev("document.getElementById('dlg').close()"); }
-  ok(!!a.ev('S.pen.b') && benchCls(a), 'po kolejnych dobach: czerwona kartka i szarość');
+  ok(a.ev('penBenched(S).length') === 2 && benchCls(a) && a.ev('S.pen.h.length') === 4, 'po kolejnych dobach: dwa zadania na ławce, szarość, a każdy dzień bez zrobienia dał karę za każde (4 kary)', a.ev('S.pen.h.length'));
   // przywrócenie zrzutu
   a.ev("tab='set';render()");
   ok(!a.d.querySelector('[data-a=snaprest]').disabled && /kanban-v1-test/.test(mainText(a)), 'panel pokazuje zrzut z nazwą bazy testowej');
   a.d.querySelector('[data-a=snaprest]').click(); a.d.querySelector('#dlg [data-o="0"]').click();
-  ok(a.ev('VDAY') === 0 && a.ev('today()') === D(0) && a.ev('S.pen.b') === null && !benchCls(a), 'przywrócenie zrzutu: data i dane z chwili zrzutu, ławki nie ma, szarości nie ma');
+  ok(a.ev('VDAY') === 0 && a.ev('today()') === D(0) && a.ev('penBenched(S).length') === 0 && !benchCls(a), 'przywrócenie zrzutu: data i dane z chwili zrzutu, ławki nie ma, szarości nie ma');
   const back = JSON.parse(a.ev('JSON.stringify(S)')), orig = JSON.parse(real);
   ok(JSON.stringify(back.cm) === JSON.stringify(orig.cm) && back.log.length === orig.log.length && back.tasks.length >= orig.tasks.length - 0, 'zawartość po przywróceniu zgodna ze zrzutem (liczniki, dziennik)');
   ok(a.ev('localStorage.getItem("kanban-vd-test")') === '0', 'przesunięcie zapisane po przywróceniu');
