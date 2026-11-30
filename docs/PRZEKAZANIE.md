@@ -1,4 +1,4 @@
-# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.25.5, test 1.26.0 (powód odłożenia; system kar bez oddechu, stała karta kartek i kary dnia, jedna kara dziennie, wirtualne dni))
+# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.25.5, test 1.27.0 (losowanie zadania na dziś, powód odłożenia; system kar bez oddechu, stała karta kartek i kary dnia, jedna kara dziennie, wirtualne dni))
 
 ## Czym jest
 Prywatna aplikacja do zadań (PWA) na GitHub Pages. Jeden plik `index.html` (cała logika), dane w `localStorage`, bez serwera. Interfejs po polsku, tłumaczenia EN w `lang/*.js` (funkcja `tr('polski tekst')`, każdy nowy tekst musi mieć wpis w `lang/pl.js` i `lang/en.js`; `tools/check.py` pilnuje).
@@ -27,6 +27,9 @@ Porządkowanie danych (agregacja do tygodni, transakcyjnie z weryfikacją sum), 
 
 ## Powód odłożenia (1.26.0)
 Pole `x.pw` (tekst do 200 znaków) na zadaniu jednorazowym: wpisywane w oknie „Odłożyć do kiedy?” (`postponeSheet`), pokazywane jako znaczek ↷ (`badge`) i w rozwiniętym menu (`desc`, więc w „Do zrobienia” i w „Dzisiaj”), szukane w „Do zrobienia”, edytowane w formularzu (`fpw`). Kopie zadań cyklicznych bez powodu. Odłożenie w dzienniku bez zmian (k=p).
+
+## Losowanie zadania na dziś (1.27.0)
+Blok `DRAW-BEGIN/END` (`drawPick`, czysta funkcja). W `roll()` przy pierwszym otwarciu dnia: jeśli `sched()` nie przeniósł żadnego jednorazowego z terminu (`mv===0`), `S.dw!==0` i dziś jeszcze nie losowano (`S.draw.d`), losuje jedno z „Do zrobienia” i woła `toDay`. Zaległość z wczoraj na „Dzisiaj” NIE blokuje losowania (cel: upłynnianie „Do zrobienia”). Wykluczenia: pomysły, cykliczne, `at`, `pw`, odłożone ≤3 dni temu (log k=p), lista w pauzie. Znacznik `x.dr` (🎲), zdejmowany przy odłożeniu. Przełącznik `S.dw` (0 = wyłączone) w Ustawieniach → Listy i przyczyny. Testy: `draw.test.mjs`, `smoke.mjs` [L1], [L2].
 
 ## Wirtualne dni i zrzut (tylko `test/`, od 1.25.0)
 Ustawienia (test) → „Wirtualne dni”: **Zamknij dobę** (przesuwa datę o 1 dzień i uruchamia poranne rozliczenie: wygasanie, kartki, strzały, nagrody), **Zapisz zrzut** / **Przywróć zrzut** (jeden zrzut całej bazy testowej + przesunięcie dat, klucz `kanban-snap-test`; przesunięcie w `kanban-vd-test`). Zegar dni to `nowD()`; w produkcji przesunięcie jest zawsze 0. Rzeczy na czasie rzeczywistym (sprint, timery) nie przesuwają się.

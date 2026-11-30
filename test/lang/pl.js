@@ -497,5 +497,10 @@
 "Powód odłożenia": "Powód odłożenia",
 "Powód odłożenia (opcjonalnie)": "Powód odłożenia (opcjonalnie)",
 "Powód odłożenia (wyczyść, żeby usunąć)": "Powód odłożenia (wyczyść, żeby usunąć)",
-"np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie"
+"np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie",
+"Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.": "Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.",
+"Losowanie zadania na dziś": "Losowanie zadania na dziś",
+"Losuj codziennie jedno zadanie": "Losuj codziennie jedno zadanie",
+"Wylosowane z „Do zrobienia”": "Wylosowane z „Do zrobienia”",
+"🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Wylosowane na dziś z „Do zrobienia”: {t}"
 };

@@ -1324,5 +1324,72 @@ try {
   e.ev("A.no(S.tasks.find(t=>t.id==='e1'))"); ok(/Reason for postponing/.test(e.d.getElementById('dlg').textContent), 'interfejs EN');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+// ---------- losowanie zadania na dziś ----------
+console.log('\n[L1] Poranne losowanie jednego zadania z „Do zrobienia”');
+try {
+  const todo3 = (extra = []) => [mkTask({ id: 'q1', t: 'Pierwsze czekające', st: 'todo', ord: 0 }), mkTask({ id: 'q2', t: 'Drugie czekające', st: 'todo', ord: 1 }), mkTask({ id: 'q3', t: 'Trzecie czekające', st: 'todo', ord: 2 }), ...extra];
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(todo3(), { last: D(-1) }) } });
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const drawn = a.ev("S.tasks.filter(t=>t.dr===today())");
+  ok(drawn.length === 1 && drawn[0].st === 'prog' && drawn[0].date === D(0), 'rano wylosowano dokładnie jedno zadanie i wrzucono na dziś', JSON.stringify(drawn.map(t => t.id)));
+  ok(a.ev("S.tasks.filter(t=>t.st==='todo').length") === 2 && a.ev('S.draw.d') === D(0) && a.ev('S.draw.id') === drawn[0].id, 'pozostałe dwa czekają dalej, zapisano dzień losowania');
+  await sleep(1300);
+  ok(/Wylosowane na dziś z „Do zrobienia”/.test(toastText(a)) && toastText(a).includes(drawn[0].t), 'komunikat o wylosowanym zadaniu');
+  a.ev("tab='prog';open=null;render()");
+  ok(/🎲/.test(mainText(a)) && mainText(a).includes(drawn[0].t), 'zadanie na „Dzisiaj” ma znaczek 🎲');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'bez animacji z reguł CSS');
+  // ponowne uruchomienie roll tego samego dnia: drugiego losowania nie ma
+  a.ev('roll()'); a.ev('roll()');
+  ok(a.ev("S.tasks.filter(t=>t.dr).length") === 1 && a.ev("S.tasks.filter(t=>t.st==='todo').length") === 2, 'tego samego dnia drugiego losowania nie ma');
+  // odłożenie wylosowanego: znacznik znika, drugiego nie losujemy
+  a.ev(`A.no(S.tasks.find(t=>t.id==='${drawn[0].id}'))`); a.d.getElementById('pn0').click();
+  ok(a.ev(`S.tasks.find(t=>t.id==='${drawn[0].id}').dr`) === undefined && a.ev("S.tasks.filter(t=>t.st==='prog').length") === 0, 'odłożone wylosowane: wraca do listy, bez znaczka');
+  a.ev('roll()'); ok(a.ev("S.tasks.filter(t=>t.st==='prog').length") === 0, 'tego dnia nie losuje drugiego');
+  // kolejne dni (wirtualne): jedno dziennie, odłożone w ostatnich 3 dniach pomijane
+  a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click(); const o = a.d.querySelector('#dlg [data-o="1"]'); if (o) o.click(); await sleep(400); a.ev("try{document.getElementById('dlg').close()}catch(e){}");
+  const d2 = a.ev("S.tasks.filter(t=>t.dr===today())");
+  ok(d2.length === 1 && d2[0].id !== drawn[0].id, 'następnego dnia losowanie znów (jedno), ale nie to odłożone wczoraj', JSON.stringify(d2.map(t => t.id)));
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[L2] Kiedy nie losujemy');
+try {
+  const boot2 = (tasks, extra = {}) => boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(tasks, { last: D(-1), ...extra }) } });
+  const q = (id, extra = {}) => mkTask({ id, t: 'Zadanie ' + id, st: 'todo', ...extra });
+  // coś jednorazowego wpadło z terminu dziś
+  const a = await boot2([q('q1'), q('q2'), q('dz', { at: D(0) })]);
+  ok(a.ev("S.tasks.find(t=>t.id==='dz').st") === 'prog' && a.ev('S.draw') === undefined && a.ev("S.tasks.filter(t=>t.id!=='dz'&&t.st==='todo').length") === 2, 'zadanie z terminem na dziś wpadło: losowania nie ma');
+  // wpadło z zaległej daty (aplikacja była zamknięta)
+  const b = await boot2([q('q1'), q('stary', { at: D(-3) })]);
+  ok(b.ev("S.tasks.find(t=>t.id==='stary').st") === 'prog' && b.ev('S.draw') === undefined, 'zadanie z zaległym terminem też liczy się jako „wpadło dziś”');
+  // zaległość z wczoraj na Dzisiaj nie blokuje losowania
+  const c = await boot2([q('q1'), q('zal', { st: 'prog', date: D(-1) })]);
+  ok(c.ev("S.tasks.find(t=>t.id==='q1').st") === 'prog' && c.ev('S.draw.id') === 'q1', 'zadanie czekające na „Dzisiaj” od wczoraj nie blokuje losowania (cel: upłynnianie „Do zrobienia”)');
+  // wyłączone
+  const d = await boot2([q('q1'), q('q2')], { dw: 0 });
+  ok(d.ev('S.draw') === undefined && d.ev("S.tasks.filter(t=>t.st==='todo').length") === 2, 'wyłączone w Ustawieniach: losowania nie ma');
+  // tylko niekwalifikujące się
+  const e = await boot2([q('i', { st: 'idea' }), q('f', { at: D(5) }), q('p', { pw: 'czeka na Tadeusza' }), mkTask({ id: 'cy', t: 'Cykl', st: 'todo', rep: { k: 'daily', days: [] } })]);
+  ok(e.ev('S.draw') === undefined && e.ev("S.tasks.filter(t=>t.st==='prog'&&t.dr).length") === 0, 'pomysły, zadania z przyszłą datą, z powodem odłożenia i cykliczne nie są losowane');
+  // pauza listy
+  const f = await boot2([q('q1')], { pauses: [PZ(-1, 5)] });
+  ok(f.ev('S.draw') === undefined && f.ev("S.tasks.find(t=>t.id==='q1').st") === 'todo', 'lista w pauzie: bez losowania');
+  // niedawno odłożone
+  const g = await boot2([q('q1'), q('q2')], { log: [{ id: 'lg1', tid: 'q1', area: 'a1', title: 'Zadanie q1', date: D(-1), res: 'fail', k: 'p', c: 0 }] });
+  ok(g.ev('S.draw.id') === 'q2', 'zadanie odłożone wczoraj pominięte, losuje drugie');
+  // już dziś było
+  const h = await boot2([q('q1'), q('q2')], { last: D(0), draw: { d: D(0), id: 'x' } });
+  ok(h.ev("S.tasks.filter(t=>t.dr).length") === 0 && h.ev('S.last') === D(0), 'ponowne otwarcie tego samego dnia: bez nowego losowania');
+  // przełącznik w Ustawieniach
+  const i = await boot2([q('q1')], { last: D(0) });
+  i.ev("tab='set';render()");
+  ok(i.ev("document.getElementById('drawon').checked") === true && /Losowanie zadania na dziś/.test(mainText(i)), 'Ustawienia: przełącznik włączony domyślnie');
+  i.ev("var c=document.getElementById('drawon');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(i.ev('S.dw') === 0 && JSON.parse(i.w.localStorage.getItem('kanban-v1-test')).dw === 0, 'wyłączenie zapisuje się');
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([q('q1')], { last: D(-1) }) } });
+  await sleep(1300); ok(/Drawn for today/.test(toastText(en)), 'komunikat po angielsku');
+  ok([a, b, c, d, e, f, g, h, i, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d, e, f, g, h, i, en].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

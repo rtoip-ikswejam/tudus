@@ -124,7 +124,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.26.0</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.27.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -135,7 +135,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.26.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.27.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -330,11 +330,11 @@ function doneToast(x,id){const c=(S.log.find(l=>l.id===id)||{}).c||0;c>0?toastU(
 function done(x){const id=uid(),l={id,tid:x.id,area:x.area,tpl:x.tpl||null,title:x.t,date:today(),res:'done',c:coin(S.rate.d),...prg(x)};S.log.push(l);x.st=x.tpl?'closed':'done';
  if(x.tpl&&S.cm[x.tpl]){const sn=penDone(S,x.tpl,today());if(sn){l.cs=sn;if(sn.l)PEN_J=x.t}}return id}
 function addDays(n){const d=nowD();d.setDate(d.getDate()+n);return ds(d)}
-function postpone(x,date,note){fail(x,today());if(!x.tpl&&note!==undefined){const v=String(note).trim().slice(0,200);if(v)x.pw=v;else delete x.pw}if(date&&!x.tpl){x.at=date;place(x,'bottom')}save();render();toast(date?tr('Odłożono do {d}. Przyczynę dodasz w zakładce Zrobione.',{d:dm(date)}):tr('Odłożono na listę „Do zrobienia”. Przyczynę dodasz w zakładce Zrobione.'))}
+function postpone(x,date,note){fail(x,today());delete x.dr;if(!x.tpl&&note!==undefined){const v=String(note).trim().slice(0,200);if(v)x.pw=v;else delete x.pw}if(date&&!x.tpl){x.at=date;place(x,'bottom')}save();render();toast(date?tr('Odłożono do {d}. Przyczynę dodasz w zakładce Zrobione.',{d:dm(date)}):tr('Odłożono na listę „Do zrobienia”. Przyczynę dodasz w zakładce Zrobione.'))}
 function postponeSheet(x){const o=[[1,'Jutro'],[2,'Za 2 dni'],[7,'Za tydzień']].map(([n,l])=>[addDays(n),l]);
  sheet(`<h3>${tr('Odłożyć do kiedy?')}</h3><label>${tr('Powód odłożenia (opcjonalnie)')}<input id=pw maxlength=200 value="${esc(x.pw||'')}" placeholder="${tr('np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie')}"></label><div class=row><button class="sm pri" id=pn0>${tr('Bez terminu')}</button></div><div class=row>${o.map(([d,l],i)=>`<button class=sm id=pq${i}>${tr(l)}<small>${dm(d)}</small></button>`).join('')}</div><label>${tr('Wybierz datę')}<input id=pd type=date min="${addDays(1)}"></label><div class=row><button class=sm id=px>${tr('Anuluj')}</button><button class="sm pri" id=pg>${tr('Odłóż')}</button></div>`);
  $('dlg').onclick=null;$('px').onclick=()=>$('dlg').close();const pw=()=>$('pw').value;$('pn0').onclick=()=>{const w=pw();$('dlg').close();postpone(x,null,w)};o.forEach(([d],i)=>{$('pq'+i).onclick=()=>{const w=pw();$('dlg').close();postpone(x,d,w)}});$('pg').onclick=()=>{const v=$('pd').value;if(!v||v<=today())return $('pd').focus();const w=pw();$('dlg').close();postpone(x,v,w)}}
-function sched(){const td=today();S.tasks.filter(t=>t.st==='todo'&&t.at&&t.at<=td&&t.rep.k==='none'&&!t.tpl&&!pauseOn(S,t.area,td)).forEach(t=>{const lt=t.at<td&&pauseOn(S,t.area,t.at)?t.at:null;delete t.at;toDay(t);if(lt){t.late=lt;put(t)}})}
+function sched(){const td=today(),m=S.tasks.filter(t=>t.st==='todo'&&t.at&&t.at<=td&&t.rep.k==='none'&&!t.tpl&&!pauseOn(S,t.area,td));m.forEach(t=>{const lt=t.at<td&&pauseOn(S,t.area,t.at)?t.at:null;delete t.at;toDay(t);if(lt){t.late=lt;put(t)}});return m.length}
 function penEv(e){const t=esc(e.title),yd=ds(new Date(nowD().getTime()-864e5)),dd=e.d&&e.d!==yd&&e.d!==today()?` <span class=mu>· ${dm(e.d)}</span>`:'';
  const m=e.k==='y1'?tr('🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.',{t}):e.k==='y2'?tr('🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.',{t}):e.k==='r2'?tr('🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.',{t})+`<br><b>${tr('Kara: {p}',{p:esc(e.pt)})}</b>`:tr('🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.',{t})+`<br><b>${tr('Kara: {p}',{p:esc(e.pt)})}</b>`;
  return `<div class=rb style="margin:10px 0;display:block">${m}${dd}</div>`}
@@ -352,7 +352,8 @@ function roll(){const td=today();
   penRun(td);
   if(S.last!==td)genRep(false);
  if(S.keep&&S.last!==td){const r=aggTry(S,td,S.keep);if(!r.ok)log('e','compact','auto '+r.err);else if(!r.none){S=r.c;S.cmp={at:Date.now(),ent:r.ent,tasks:r.tasks,saved:r.saved};log('i','compact','auto ent='+r.ent+' tasks='+r.tasks)}}
- sched();S.last=td;S.created=S.created||td;save();
+ const mv=sched();if(S.last!==td&&S.dw!==0&&!(S.draw&&S.draw.d===td)&&!mv){const t=drawPick(S,td);if(t){toDay(t);t.dr=td;S.draw={d:td,id:t.id};const nm=esc(t.t)+(S.areas.length>1?' · '+esc((S.areas.find(a=>a.id===t.area)||{name:''}).name):'');setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:nm}),7000),900)}}
+ S.last=td;S.created=S.created||td;save();
  if(bkDays()>=14&&S.remind!==td){S.remind=td;save();setTimeout(()=>toast(tr('Minęło {n} dni od ostatniej kopii. Zrób eksport w Ustawieniach (⚙).',{n:bkDays()}),6000),700)}}
 const pend=()=>S.log.filter(l=>l.res==='fail'&&!l.reason);
 const rs=()=>{const m={};S.log.forEach(l=>l.reason&&(m[l.reason]=(m[l.reason]||0)+1));const a=aggReasonCounts(S);Object.keys(a).forEach(k=>{m[k]=(m[k]||0)+a[k]});return S.reasons.map(q=>({...q,n:m[q.id]||0}))};
@@ -473,6 +474,13 @@ function penPunDel(s,id,td){const p=s.pn.find(x=>x.id===id);if(!p)return{ok:fals
 /* Szarość i brak doodla: ławka trwa, ale nie w czasie pauzy listy zadania. */
 const penGray=(s,td)=>penBenched(s).some(id=>{const t=penTpl(s,id);return t&&!pauseOn(s,t.area,td)});
 /* PEN-END */
+/* DRAW-BEGIN: codzienne losowanie jednego zadania z „Do zrobienia” na „Dzisiaj”. Czysta funkcja (bez DOM, bez globalnego S), testowana w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd) i PAUSE (pauseOn).
+   Losuje spośród zadań jednorazowych w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, z list bez aktywnej pauzy. */
+const DRAW_SKIP=3;
+function drawPick(s,td,rng){const since=aAdd(td,-DRAW_SKIP),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since);
+ const c=(s.tasks||[]).filter(t=>t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&!rp(t));
+ return c.length?c[Math.min(c.length-1,Math.floor((rng?rng():Math.random())*c.length))]:null}
+/* DRAW-END */
 penInit(S);let PEN_J=null;
 /* BALANCE-BEGIN: bilans list: jak idzie każdej liście względem jej własnej normy (ostatnie 7 dni kontra średnia z 4 pełnych tygodni sprzed ostatniego). Czyste funkcje (bez DOM), testowane w tools/balance.test.mjs. Wymaga bloków AGG i PAUSE */
 const BAL_MIN=3,BAL_DAYS=5;
@@ -635,6 +643,7 @@ async function ddShow(replay){if(penBenched(S).length){if(replay)toast(tr('Na ka
  }finally{DD.busy=false}}
 function ddMaybeShow(){if(penBenched(S).length||!S.dd.on||S.dd.shown===today()||DD.busy||$('dlg').open||S.sprint||$('spov'))return;ddShow(false)}
 const DDS=[[0,'Statycznie'],[2.4,'Wolno'],[1.6,'Normalnie'],[1,'Szybko']];
+function drawBox(){return `<h3>${tr('Losowanie zadania na dziś')}</h3><p class=mu>${tr('Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.')}</p><div><label class=ck><input type=checkbox id=drawon ${S.dw!==0?'checked':''}>${tr('Losuj codziennie jedno zadanie')}</label></div>`}
 function ddBox(){const sp=S.dd.speed,cust=!DDS.some(o=>o[0]===sp);
  return `<h3>${tr('Doodle dnia')}</h3><p class=mu>${tr('Raz dziennie krótka scena z postacią przy pracy i zdanie motywujące, oparte o Twoje wyniki.')}</p><div><label class=ck><input type=checkbox id=ddon ${S.dd.on?'checked':''}>${tr('Pokazuj raz dziennie')}</label></div>`
   +`<label style="margin-top:6px">${tr('Tempo animacji')}<select id=ddspeed>${DDS.map(([v,n])=>`<option value=${v} ${v===sp?'selected':''}>${tr(n)}</option>`).join('')}${cust?`<option value=${sp} selected>${tr('Własne')} ×${sp}</option>`:''}</select></label>`
@@ -714,7 +723,7 @@ const cnt=(o,part,r='done')=>{const a=ds(wstart(o)),b=ds(wend(o,part));let n=S.l
 /* --- widoki --- */
 const nowT=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
 const rt=x=>x.rep.k==='daily'?tr('codziennie'):x.rep.k==='days'?[1,2,3,4,5,6,0].filter(d=>x.rep.days.includes(d)).map(d=>DN(d)).join(', '):'';
-const badge=x=>{const o=x.tpl?(S.tasks.find(q=>q.id===x.tpl)||x):x;return(x.imp?'<b class=st>★</b>':'')+(x.rep.k!=='none'||x.tpl?'<i class=rp>↻'+(rt(o)?' '+rt(o):'')+'</i>':'')+penBadge(x)+(x.pw?'<i class=rp title="'+esc(tr('Powód odłożenia'))+'">↷</i>':'')};
+const badge=x=>{const o=x.tpl?(S.tasks.find(q=>q.id===x.tpl)||x):x;return(x.imp?'<b class=st>★</b>':'')+(x.rep.k!=='none'||x.tpl?'<i class=rp>↻'+(rt(o)?' '+rt(o):'')+'</i>':'')+penBadge(x)+(x.pw?'<i class=rp title="'+esc(tr('Powód odłożenia'))+'">↷</i>':'')+(x.dr&&x.st==='prog'?'<i class=rp title="'+esc(tr('Wylosowane z „Do zrobienia”'))+'">🎲</i>':'')};
 const penBadge=x=>{const e=S.cm&&S.cm[x.tpl||x.id];return e?'<b class=cmk title="'+esc(tr('Zobowiązanie'))+'">!</b>'+(e.n?'<i class=rp>'+['','🟨','🟨🟨','🟥'][Math.min(3,e.n)]+'</i>':''):''};
 const tm=(x,p)=>x.time?`<span class="tm${p&&x.time<nowT()?' late':''}">${x.time}</span>`:'';
 const b=(a,id,t,c='',at)=>`<button class="${c}" ${at} data-a="${a}" data-id="${id}">${t}</button>`;
@@ -794,7 +803,7 @@ function vSet(){
  const pz0=(S.pauses||[]).filter(p=>p.to>=today()).sort((a,b)=>a.from<b.from?-1:1)[0],pzSub=pz0?(pz0.from<=today()?tr('trwa do {d}',{d:dm(pz0.to)}):tr('zaplanowana: {d}',{d:dm(pz0.from)})):tr('brak');
  const lookSub=`${curTh?esc(curTh.name[LANG]||curTh.name.pl):''} · ${LANG==='pl'?'Polski':'English'} · ${tr('doodle')}: ${S.dd.on?tr('wł.'):tr('wył.')}`;
  const h=(IS_TEST?envBox+vdBox():'')
-  +sg('lists',tr('Listy i przyczyny'),tr('Listy: {a} · przyczyny: {r}',{a:S.areas.length,r:rl.length}),lists)
+  +sg('lists',tr('Listy i przyczyny'),tr('Listy: {a} · przyczyny: {r}',{a:S.areas.length,r:rl.length}),lists+drawBox())
   +sg('coins',tr('Monety i sklepik'),tr('+{d} / −{f} · nagrody: {n}',{d:S.rate.d,f:S.rate.f,n:S.shop.length}),noH3(coins))
   +sg('pause',tr('Pauza'),pzSub,noH3(pauseBox()))
   +sg('pen',tr('Karna ławka'),penBenched(S).length?tr('ławka: {n}',{n:penBenchName()}):tr('zobowiązania: {n} · kary: {k}',{n:Object.keys(S.cm).length,k:S.pn.length}),noH3(penBox()))
@@ -938,6 +947,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){const v=e.target.val
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rd'||t.id==='rf'){S.rate[t.id==='rd'?'d':'f']=Math.max(0,Math.min(99,Math.floor(+t.value)||0));save();render();return}
  if(t.id==='per'){per=+t.value;smore=null;open=null;render();return}
+ if(t.id==='drawon'){S.dw=t.checked?1:0;save();return}
  if(t.id==='ddon'){S.dd.on=t.checked;if(t.checked)delete S.dd.shown;save();if(t.checked)ddShow(false);return}
  if(t.id==='ddspeed'){S.dd.speed=+t.value;save();ddShow(true);return}
  if(t.id==='keepsel'){onKeep(+t.value);return}
