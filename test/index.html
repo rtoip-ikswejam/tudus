@@ -123,7 +123,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.25.2</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.25.3</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -134,7 +134,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.25.2',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.25.3',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -405,20 +405,20 @@ function pauseHeld(s,p){const ar=new Set(p.areas||(s.areas||[]).map(a=>a.id));re
 /* PAUSE-END */
 /* PEN-BEGIN: system kar (zobowiązania, żółte i czerwone kartki, karna ławka). Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/pen.test.mjs. Wymaga bloków AGG (aDt, aKind) i PAUSE (aAdd, pauseOn).
    Dane: s.cm[idSzablonu]={from,n,rc,bs,pd,pid}: from=pierwszy dzień, który się liczy (dzień włączenia), n=porażki z rzędu (max 3), rc=dzień 3. porażki,
-   bs=początek karnej ławki (zadanie stoi na 3 i dostało czerwoną kartkę), pd=dzień ostatniej wylosowanej kary, pid=jej id.
+   ck=ostatni rozliczony dzień tego zobowiązania, bs=początek karnej ławki (zadanie stoi na 3 i dostało czerwoną kartkę), pd=dzień ostatniej wylosowanej kary, pid=jej id.
    Karna ławka trwa, dopóki zadanie stoi na 3, czyli do jego wykonania; każdy kolejny dzień niewykonania daje nową karę, ale **najwyżej jedną dziennie** (niezależnie od liczby zadań na ławce; losowanie bez zwracania z s.pn).
    s.pn[]={id,t,u} własna lista kar (u=1 zablokowana do wyczerpania puli). s.pen={h,ev,chk}: h=historia wylosowanych kar {tpl,title(zadania po przecinku),pt,d}, jedna na dzień, ev=komunikaty do pokazania, chk=ostatni rozliczony dzień. */
 const PEN_MAX=6,PEN_LIM=3,PEN_HIST=100,PEN_EV=20,PEN_TXT=120,PEN_DATE=/^\d{4}-\d\d-\d\d$/;
 const penRec=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const penStr=v=>typeof v==='string'&&PEN_DATE.test(v)?v:null;
 function penInit(s){if(!penRec(s.cm))s.cm={};
- for(const id of Object.keys(s.cm)){const e=s.cm[id];if(!penRec(e)){continue}e.n=Number.isInteger(e.n)?Math.max(0,Math.min(PEN_LIM,e.n)):0;e.rc=penStr(e.rc);e.bs=penStr(e.bs);e.pd=penStr(e.pd);e.pid=typeof e.pid==='string'?e.pid:null}
+ for(const id of Object.keys(s.cm)){const e=s.cm[id];if(!penRec(e)){continue}e.n=Number.isInteger(e.n)?Math.max(0,Math.min(PEN_LIM,e.n)):0;e.rc=penStr(e.rc);e.bs=penStr(e.bs);e.pd=penStr(e.pd);e.pid=typeof e.pid==='string'?e.pid:null;e.ck=penStr(e.ck)}
  s.pn=(Array.isArray(s.pn)?s.pn:[]).filter(p=>p&&typeof p.id==='string'&&typeof p.t==='string'&&p.t.trim()).slice(0,PEN_MAX).map(p=>({id:p.id,t:p.t.slice(0,PEN_TXT),u:p.u?1:0}));
  if(!penRec(s.pen))s.pen={};const q=s.pen;
  if(!Array.isArray(q.h))q.h=[];q.h=q.h.filter(x=>penRec(x)).map(x=>({tpl:x.tpl,title:x.title,pt:x.pt,d:x.d||x.from||null}));
 
  /* dane sprzed 1.25.1 liczyły zobowiązanie od następnego dnia; teraz od dnia włączenia */
- if(('lf' in q)||('b' in q)||('br' in q)||('ba' in q))for(const id of Object.keys(s.cm)){const e=s.cm[id];if(penRec(e)&&penStr(e.from))e.from=aAdd(e.from,-1)}
+ if(('lf' in q)||('b' in q)||('br' in q)||('ba' in q))for(const id of Object.keys(s.cm)){const e=s.cm[id];if(penRec(e)&&penStr(e.from)){const f=e.from;e.from=aAdd(f,-1);/* nic jeszcze nie rozliczono dla tego wpisu: dzień włączenia ma się policzyć */if(q.chk&&q.chk<f&&!e.n&&!e.bs&&!e.ck)e.ck=aAdd(e.from,-1)}}
  /* migracja z 1.24/1.25: jedna ławka z oddechem -> ławka wynika z liczników, oddechu nie ma */
  if(penRec(q.b)&&typeof q.b.tpl==='string'){const e=s.cm[q.b.tpl];if(e&&penRec(e)){e.bs=e.bs||penStr(q.b.from);e.pd=e.pd||penStr(q.b.from);e.pid=e.pid||q.b.pid||null;e.n=PEN_LIM;e.rc=null;q.h.push({tpl:q.b.tpl,title:q.b.title,pt:q.b.pt,d:q.b.from})}}
  delete q.b;delete q.lf;delete q.ba;delete q.br;
@@ -440,10 +440,10 @@ function penOut(s,from){const m={};for(const l of s.log||[]){if(!l.tpl||!l.date|
    Kary losuje się tylko za dzisiejszy poranek (dni minione bez otwarcia aplikacji liczą się do kartek, ale kar za nie się nie odbywa). Zwraca liczbę nowych komunikatów. */
 function penSettle(s,td,rng){penInit(s);penSanitize(s,true);const q=s.pen,ids=Object.keys(s.cm).sort(),last=aAdd(td,-1),ev0=q.ev.length;
  if(!ids.length){if(!q.chk||q.chk<last)q.chk=last;return 0}
- let st=q.chk||last;const lim=aAdd(td,-400);if(st<lim)st=lim;
+ const ckOf=e=>e.ck||q.chk||last;let st=ids.reduce((m,id)=>{const c=ckOf(s.cm[id]);return c<m?c:m},last);const lim=aAdd(td,-400);if(st<lim)st=lim;
  const out=penOut(s,aAdd(st,1));
  for(let d=aAdd(st,1);d<=last;d=aAdd(d,1)){const failed=new Set();
-  for(const id of ids){const e=s.cm[id],t=penTpl(s,id);if(!e||!t||d<e.from||!penSched(t,d)||pauseOn(s,t.area,d))continue;
+  for(const id of ids){const e=s.cm[id],t=penTpl(s,id);if(!e||!t||d<=ckOf(e)||d<e.from||!penSched(t,d)||pauseOn(s,t.area,d))continue;
    const b=(out[id]||{})[d]||0,v=b&1?'d':b&2?'f':b&4?'p':'f';
    if(v==='d'){e.n=0;e.rc=null;e.bs=null;e.pd=null;e.pid=null}
    else if(v==='f'){if(e.n<PEN_LIM){e.n++;if(e.n===PEN_LIM)e.rc=d;else q.ev.push({k:'y'+e.n,tpl:id,title:t.t,d})}if(e.n>=PEN_LIM)failed.add(id)}}
@@ -453,7 +453,7 @@ function penSettle(s,td,rng){penInit(s);penSanitize(s,true);const q=s.pen,ids=Ob
    for(const id of due){const e=s.cm[id];if(!e.bs)e.bs=m;if(m===td&&s.pn.length&&(!e.pd||failed.has(id))){act.push(id);if(!e.pd)first=true}}
    /* jedna kara dziennie, niezależnie od liczby zadań na ławce; liczniki rosną osobno */
    if(act.length){const p=penPick(s,rng);if(p){const tt=act.map(id=>penTpl(s,id).t).join(', ');for(const id of act){s.cm[id].pd=m;s.cm[id].pid=p.id}q.h.push({tpl:act[0],title:tt,pt:p.t,d:m});q.ev.push({k:first?'r':'r2',tpl:act[0],title:tt,pt:p.t,d:m})}}}}
- if(!q.chk||q.chk<last)q.chk=last;
+ ids.forEach(id=>{if(s.cm[id])s.cm[id].ck=last});if(!q.chk||q.chk<last)q.chk=last;
  if(q.ev.length>PEN_EV)q.ev=q.ev.slice(-PEN_EV);if(q.h.length>PEN_HIST)q.h=q.h.slice(-PEN_HIST);
  return q.ev.length-ev0}
 /* Wykonanie zadania na żywo: zeruje licznik i zdejmuje ławkę tego zadania. Zwraca migawkę do cofnięcia (l=true, gdy zdjęto ławkę) albo null, gdy nic się nie zmieniło. */
@@ -569,7 +569,7 @@ function penShow(){const rs=penBenchRows();if(!rs.length)return;const td=today()
 function penBox(){const q=S.pen,td=today(),ids=Object.keys(S.cm),ex=[tr('50 pompek'),tr('5 zł do skarbonki'),tr('20 minut sprzątania')];
  const pl=S.pn.map(p=>{const bz=penPunBusy(S,p.id,td);return`<div class=c><div class=r><div class=ti>${esc(p.t)}${bz?`<div class=mu style="font-weight:400">${tr('na dziś: zmienisz ją jutro')}</div>`:''}</div><div class=bt>${bz?'':b('pned',p.id,tr('Zmień'),'sm')+b('pndel',p.id,tr('Usuń'),'sm no')}</div></div></div>`}).join('');
  const cl=ids.map(id=>{const t=S.tasks.find(x=>x.id===id),e=S.cm[id];if(!t)return'';const st=e.bs?tr('na ławce'):e.n?PCARD[Math.min(3,e.n)]+' '+e.n+'/3':e.from>td?tr('od {d}',{d:dm(e.from)}):'0/3';
-  return`<div class=c><div class=r><div class=ti>${esc(t.t)}<div class=mu style="font-weight:400">${(S.areas.find(a=>a.id===t.area)||{name:''}).name?esc(S.areas.find(a=>a.id===t.area).name)+' · ':''}${st}</div></div></div></div>`}).join('');
+  return`<div class=c><div class=r><div class=ti>${esc(t.t)}<div class=mu style="font-weight:400">${(S.areas.find(a=>a.id===t.area)||{name:''}).name?esc(S.areas.find(a=>a.id===t.area).name)+' · ':''}${st}</div><div class=mu style="font-weight:400;font-size:12px">${tr('liczy od {d}',{d:dm(e.from)})}${e.ck?' · '+tr('rozliczone do {d}',{d:dm(e.ck)}):''}</div></div></div></div>`}).join('');
  const hs=q.h.slice(-5).reverse().map(h=>`<div class=mu>${h.d?dm(h.d)+' · ':''}${esc(h.title)} · ${esc(h.pt)}</div>`).join('');
  return`<h3>${tr('Karna ławka')}</h3><p class=mu>${tr('Zobowiązanie włączasz w edycji zadania cyklicznego. Trzy niewykonania z rzędu (niewykonane do końca dnia albo zapisana porażka) to czerwona kartka: losujesz karę z listy poniżej i idziesz na karną ławkę. Ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara. Odłożenie nie jest porażką. Kara obowiązuje tego samego dnia i nie wymaga odhaczania.')}</p>`
   +(penBenched(S).length?`<div class=row><button class="sm pri" data-a=penshow>${tr('Pokaż karną ławkę')}</button></div>`:'')

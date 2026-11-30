@@ -487,5 +487,7 @@
 "na dziś: zmienisz ją jutro": "na dziś: zmienisz ją jutro",
 "„{n}” zrobione i zdjęte z ławki. Na ławce zostają inne zadania.": "„{n}” zrobione i zdjęte z ławki. Na ławce zostają inne zadania.",
 "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.": "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.",
-"🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.": "🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara."
+"🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.": "🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.",
+"liczy od {d}": "liczy od {d}",
+"rozliczone do {d}": "rozliczone do {d}"
 };

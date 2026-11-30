@@ -142,6 +142,23 @@ function suite(label, P) {
     P.penInit(m); ok(m.cm.a.from === '2026-07-01', 'migracja wykonuje się tylko raz');
     const n = S0([T('a')]); n.cm.a = { from: '2026-07-02', n: 0, rc: null }; n.pen = { h: [], ev: [], chk: '2026-07-01' }; P.penInit(n); ok(n.cm.a.from === '2026-07-02', 'nowe dane bez śladów starego modelu: bez przesunięcia');
   }
+  {
+    // 1.25.0: from = jutro po włączeniu, chk = dzień włączenia. Po migracji dzień włączenia ma się policzyć już przy pierwszym rozliczeniu.
+    const m = S0([T('a')]); m.cm.a = { from: '2026-07-02', n: 0, rc: null }; m.pen = { b: null, lf: null, ba: null, h: [], ev: [], chk: '2026-07-01' };
+    P.penSettle(m, '2026-07-02', rng0);
+    ok(m.cm.a.from === '2026-07-01' && m.cm.a.n === 1 && m.pen.ev.at(-1).k === 'y1', 'migracja z 1.25.0: żółta kartka za dzień włączenia już przy pierwszym zamknięciu doby (bez opóźnienia o dobę)');
+    const x = S0([T('a'), T('b')]); x.cm.a = { from: '2026-07-02', n: 0, rc: null }; x.cm.b = { from: '2026-06-20', n: 2, rc: null }; x.pen = { b: null, lf: null, ba: null, h: [], ev: [], chk: '2026-07-01' };
+    P.penSettle(x, '2026-07-02', rng0);
+    ok(x.cm.a.n === 1 && x.cm.b.n === 2, 'migracja: wpis świeży (ck wstecz) nie powoduje ponownego liczenia dni we wpisie już rozliczonym', JSON.stringify([x.cm.a.n, x.cm.b.n]));
+    // wpis już rozliczony wcześniej nie liczy się drugi raz
+    const o = S0([T('a'), T('b')]); P.penOn(o, o.tasks[0], '2026-07-01'); P.penSettle(o, '2026-07-03', rng0); // a: n=2
+    P.penOn(o, o.tasks[1], '2026-07-03'); P.penSettle(o, '2026-07-04', rng0);
+    ok(o.cm.a.n === 3 && o.cm.b.n === 1, 'nowe zobowiązanie obok starszego: starsze nie liczy dni dwa razy, nowe liczy od swojego dnia', JSON.stringify([o.cm.a.n, o.cm.b.n]));
+    // aplikacja nieotwierana, potem włączenie nowego: wcześniejsze dni należą tylko do starszego
+    const q = S0([T('a'), T('b')]); P.penOn(q, q.tasks[0], '2026-07-01'); P.penSettle(q, '2026-07-02', rng0);
+    P.penOn(q, q.tasks[1], '2026-07-10'); P.penSettle(q, '2026-07-11', rng0);
+    ok(q.cm.b.n === 1 && q.cm.a.n === 3, 'po przerwie: nowy wpis liczy tylko od swojego dnia', JSON.stringify([q.cm.a.n, q.cm.b.n]));
+  }
   // --- pauza ---
   {
     const s = S0([T('a')]); P.penOn(s, s.tasks[0], '2026-07-01');
