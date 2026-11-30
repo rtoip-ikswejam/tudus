@@ -489,5 +489,9 @@
 "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.": "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.",
 "🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.": "🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.",
 "liczy od {d}": "liczy od {d}",
-"rozliczone do {d}": "rozliczone do {d}"
+"rozliczone do {d}": "rozliczone do {d}",
+"Karna ławka: na dziś kary nie ma": "Karna ławka: na dziś kary nie ma",
+"Kartki i kara dnia": "Kartki i kara dnia",
+"Na ławce: {n}": "Na ławce: {n}",
+"ostatnie ostrzeżenie": "ostatnie ostrzeżenie"
 };

@@ -489,5 +489,9 @@
 "🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.": "🟥 Red card: “{t}”. The penalty box lasts until you do this task, and every further day without doing it means a new penalty.",
 "🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.": "🟥 “{t}” still not done. Another day in the penalty box, another penalty.",
 "liczy od {d}": "counting from {d}",
-"rozliczone do {d}": "settled up to {d}"
+"rozliczone do {d}": "settled up to {d}",
+"Karna ławka: na dziś kary nie ma": "Penalty box: no penalty for today",
+"Kartki i kara dnia": "Cards and today's penalty",
+"Na ławce: {n}": "In the penalty box: {n}",
+"ostatnie ostrzeżenie": "last warning"
 };
