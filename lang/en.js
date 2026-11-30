@@ -493,5 +493,9 @@
 "Karna ławka: na dziś kary nie ma": "Penalty box: no penalty for today",
 "Kartki i kara dnia": "Cards and today's penalty",
 "Na ławce: {n}": "In the penalty box: {n}",
-"ostatnie ostrzeżenie": "last warning"
+"ostatnie ostrzeżenie": "last warning",
+"Powód odłożenia": "Reason for postponing",
+"Powód odłożenia (opcjonalnie)": "Reason for postponing (optional)",
+"Powód odłożenia (wyczyść, żeby usunąć)": "Reason for postponing (clear to remove)",
+"np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "e.g. Tom is on sick leave, check in 2 weeks"
 };
