@@ -1102,10 +1102,10 @@ try {
   ok(benchCls(a), 'szarość włączona (klasa na html)');
   ok(a.ev("(S.pn.filter(p=>p.u).length)") === 1, 'wylosowana kara zablokowana do wyczerpania puli');
   a.ev("tab='prog';render()");
-  ok(!!a.d.querySelector('[data-a=penshow]') && /Kartki i kara dnia/.test(mainText(a)) && /Kara na dziś: (50 pompek|5 zł do skarbonki)/.test(mainText(a)) && /Na ławce: Cykl tplA/.test(mainText(a)), 'w „Dzisiaj” stała karta: kara na dziś i zadania na ławce');
-  a.ev("tab='done';render()"); ok(/Kartki i kara dnia/.test(mainText(a)) && mainText(a).indexOf('Kartki i kara dnia') < mainText(a).indexOf('Saldo'), 'ta sama karta nad saldem monet w „Zrobione”'); a.ev("tab='prog';render()");
+  ok(!a.d.querySelector('[data-a=penshow]') && !/Kartki i kara dnia/.test(mainText(a)), '„Dzisiaj” bez karty kar (zawalone zadania widać po znaczkach)');
+  a.ev("tab='done';render()"); ok(!!a.d.querySelector('[data-a=penshow]') && /Kara na dziś: (50 pompek|5 zł do skarbonki)/.test(mainText(a)) && /Na ławce: Cykl tplA/.test(mainText(a)) && mainText(a).indexOf('Kartki i kara dnia') < mainText(a).indexOf('Saldo'), 'w „Zrobione” nad saldem: kara na dziś i zadania na ławce'); a.ev("tab='prog';render()");
   ok(/🟥/.test(mainText(a)), 'przy zadaniu czerwona kartka (znaczek)');
-  a.d.querySelector('[data-a=penshow]').click();
+  a.ev("tab='done';render()"); a.d.querySelector('[data-a=penshow]').click();
   ok(/Kara na dziś/.test(dlgText(a)) && /Na ławce od/.test(dlgText(a)), 'szczegóły: od kiedy na ławce i kara na dziś');
   a.d.getElementById('pcl').click();
   ok(!dlgOpen(a), 'szczegóły zamknięte');
@@ -1150,7 +1150,8 @@ try {
   ok(dlgOpen(a) && /Tracisz|Wygasłe/.test(dlgText(a)), 'po kartkach pokazuje się zwykłe podsumowanie wygasłych zadań');
   a.ev("tab='prog';render()");
   ok(/🟨/.test(mainText(a)), 'żółta kartka widoczna przy zadaniu');
-  ok(/Kartki i kara dnia/.test(mainText(a)) && /Cykl tplB[^]*1\/3/.test(mainText(a)), 'stała karta w „Dzisiaj” pokazuje żółte kartki z licznikiem (jak komunikat rano)');
+  ok(!/Kartki i kara dnia/.test(mainText(a)), '„Dzisiaj” nie powtarza kartek (są znaczki przy zadaniach)');
+  a.ev("tab='done';render()"); ok(/Kartki i kara dnia/.test(mainText(a)) && /Cykl tplB[^]*1\/3/.test(mainText(a)), 'karta w „Zrobione” pokazuje żółte kartki z licznikiem (jak komunikat rano)');
   ok(!/Kartki i kara dnia/.test((await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ t: 'Zwykłe' })]) } })).d.getElementById('main').textContent), 'bez zobowiązań karty nie ma');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
@@ -1161,7 +1162,7 @@ try {
   ok(a.ev('penBenched(S).length') === 1 && benchCls(a), 'bez pauzy: ławka i szarość');
   const b = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { ...base, pauses: [PZ(-1, 5)] }) } });
   ok(b.ev('penBenched(S).length') === 1 && !benchCls(b), 'w pauzie listy: ławka zachowana, ale bez szarości');
-  b.ev("tab='prog';render()"); ok(!!b.d.querySelector('[data-a=penshow]'), 'baner ławki nadal dostępny');
+  b.ev("tab='done';render()"); ok(!!b.d.querySelector('[data-a=penshow]'), 'karta ławki w „Zrobione” nadal dostępna w pauzie');
   const c = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([tpl('tplA')], { ...base, cm: { ...base.cm, ghost: { from: D(-1), n: 1, rc: null } } }) } });
   ok(c.ev('S.cm.ghost') === undefined && !!c.ev('S.cm.tplA'), 'zobowiązanie bez szablonu usunięte przy starcie (kontrola spójności)');
   const d = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': penState([], { ...base, cm: { tplA: base.cm.tplA } }) } });
