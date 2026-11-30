@@ -1261,5 +1261,68 @@ try {
   ok(t.errors.length + p.errors.length === 0, 'brak błędów skryptu', t.errors.concat(p.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+// ---------- powód odłożenia zadania ----------
+console.log('\n[N1] Powód odłożenia: wpisanie, podgląd w menu Do zrobienia i Dzisiaj, edycja, szukanie');
+try {
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ id: 'z1', t: 'Raport od Tadeusza', st: 'prog', date: D(0) }), mkTask({ id: 'z2', t: 'Druga sprawa', st: 'prog', date: D(0), ord: 1 })]) } });
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  a.d.getElementById('dlg').close?.();
+  // odłożenie bez terminu z powodem
+  a.ev("A.no(S.tasks.find(t=>t.id==='z1'))");
+  ok(dlgOpen(a) && !!a.d.getElementById('pw') && /Powód odłożenia/.test(dlgText(a)), 'okno odkładania ma pole powodu');
+  ok(a.ev("document.getElementById('pw').value") === '', 'pole puste przy pierwszym odłożeniu');
+  a.ev("document.getElementById('pw').value='  Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie  '"); a.d.getElementById('pn0').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').pw") === 'Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie' && a.ev("S.tasks.find(t=>t.id==='z1').st") === 'todo', 'powód zapisany (bez spacji), zadanie wróciło do „Do zrobienia”');
+  ok(a.ev("S.log.some(l=>l.tid==='z1'&&l.k==='p')"), 'odłożenie nadal zapisuje się jak dotąd (k=p)');
+  // podgląd w Do zrobienia: znaczek i po rozwinięciu powód, bez wchodzenia w edycję
+  a.ev("tab='todo';ideas=false;open=null;render()");
+  ok(/↷/.test(mainText(a)) && !/Tadeusz na zwolnieniu/.test(mainText(a)), 'zwinięte zadanie: tylko znaczek ↷, bez zajmowania miejsca');
+  a.ev("open='z1';render()");
+  ok(/Powód odłożenia: Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie/.test(mainText(a)), 'po rozwinięciu menu w „Do zrobienia” widać powód');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'powód: bez animacji z reguł CSS');
+  // szukanie po powodzie
+  a.ev("open=null;render()");
+  a.ev("document.getElementById('q').value='tadeusz'; document.getElementById('q').dispatchEvent(new Event('input',{bubbles:true}))");
+  ok(/Raport od Tadeusza/.test(mainText(a)), 'szukanie po tytule działa');
+  a.ev("document.getElementById('q').value='zwolnieniu'; document.getElementById('q').dispatchEvent(new Event('input',{bubbles:true}))");
+  ok(/Raport od Tadeusza/.test(mainText(a)) && !/Druga sprawa/.test(mainText(a)), 'szukanie po treści powodu znajduje zadanie');
+  a.ev("document.getElementById('q').value='';document.getElementById('q').dispatchEvent(new Event('input',{bubbles:true}))");
+  // odłożenie z datą: pole wypełnione poprzednim powodem, można zmienić
+  a.ev("S.tasks.find(t=>t.id==='z1').st='prog';S.tasks.find(t=>t.id==='z1').date=today();tab='prog';render();A.no(S.tasks.find(t=>t.id==='z1'))");
+  ok(a.ev("document.getElementById('pw').value") === 'Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie', 'kolejne odłożenie: pole wypełnione poprzednim powodem');
+  a.ev("document.getElementById('pw').value='Tadeusz nadal poza biurem'"); a.d.getElementById('pq2').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').pw") === 'Tadeusz nadal poza biurem' && a.ev("S.tasks.find(t=>t.id==='z1').at") === D(7), 'powód zmieniony i termin ustawiony');
+  // puste pole usuwa powód
+  a.ev("S.tasks.find(t=>t.id==='z2').pw='stary';render();A.no(S.tasks.find(t=>t.id==='z2'))");
+  a.ev("document.getElementById('pw').value=''"); a.d.getElementById('pn0').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z2').pw") === undefined, 'puste pole powodu usuwa powód');
+  // edycja w formularzu
+  a.ev("tab='todo';ideas=false;render();form(S.tasks.find(t=>t.id==='z1'))");
+  ok(a.ev("document.getElementById('fpw').value") === 'Tadeusz nadal poza biurem', 'formularz: pole powodu wypełnione');
+  a.ev("document.getElementById('fpw').value='Tadeusz wraca w poniedziałek'"); a.d.getElementById('fs').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').pw") === 'Tadeusz wraca w poniedziałek', 'formularz: zmiana powodu');
+  a.ev("form(S.tasks.find(t=>t.id==='z1'))"); a.ev("document.getElementById('fpw').value=''"); a.d.getElementById('fs').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').pw") === undefined, 'formularz: wyczyszczenie usuwa powód');
+  a.ev("form(S.tasks.find(t=>t.id==='z2'))"); ok(!a.d.getElementById('fpw'), 'zadanie bez powodu: formularz nie pokazuje pola');
+  a.ev("document.getElementById('dlg').close()");
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[N2] Powód odłożenia widać też, gdy zadanie wróci do „Dzisiaj”; kopie cykliczne bez okna');
+try {
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ id: 'w1', t: 'Czekało na Tadeusza', st: 'todo', at: D(0), pw: 'Tadeusz wrócił ze zwolnienia?' })]) } });
+  ok(a.errors.length === 0 && a.ev("S.tasks.find(t=>t.id==='w1').st") === 'prog', 'zadanie z terminem weszło do „Dzisiaj”', a.errors.join(' | '));
+  a.ev("tab='prog';open=null;render()");
+  ok(/↷/.test(mainText(a)) && !/wrócił ze zwolnienia/.test(mainText(a)), 'w „Dzisiaj” zwinięte: tylko znaczek');
+  a.ev("open='w1';render()");
+  ok(/Powód odłożenia: Tadeusz wrócił ze zwolnienia\?/.test(mainText(a)), 'w „Dzisiaj” po rozwinięciu: ten sam powód co w „Do zrobienia”');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'bez animacji z reguł CSS');
+  const c = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([tpl('tplZ'), mkTask({ id: 'iz', tpl: 'tplZ', t: 'Cykl tplZ', st: 'prog', date: D(0), rep: { k: 'daily', days: [] } })], { last: D(0) }) } });
+  c.ev("A.no(S.tasks.find(t=>t.id==='iz'))");
+  ok(!c.d.getElementById('pw') && c.ev("S.tasks.find(t=>t.id==='iz').st") === 'closed', 'kopia zadania cyklicznego: odłożenie jak dotąd, bez okna z powodem');
+  const e = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([mkTask({ id: 'e1', t: 'x', st: 'prog', date: D(0) })]) } });
+  e.ev("A.no(S.tasks.find(t=>t.id==='e1'))"); ok(/Reason for postponing/.test(e.d.getElementById('dlg').textContent), 'interfejs EN');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

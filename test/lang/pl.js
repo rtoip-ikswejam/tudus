@@ -493,5 +493,9 @@
 "Karna ławka: na dziś kary nie ma": "Karna ławka: na dziś kary nie ma",
 "Kartki i kara dnia": "Kartki i kara dnia",
 "Na ławce: {n}": "Na ławce: {n}",
-"ostatnie ostrzeżenie": "ostatnie ostrzeżenie"
+"ostatnie ostrzeżenie": "ostatnie ostrzeżenie",
+"Powód odłożenia": "Powód odłożenia",
+"Powód odłożenia (opcjonalnie)": "Powód odłożenia (opcjonalnie)",
+"Powód odłożenia (wyczyść, żeby usunąć)": "Powód odłożenia (wyczyść, żeby usunąć)",
+"np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie"
 };
