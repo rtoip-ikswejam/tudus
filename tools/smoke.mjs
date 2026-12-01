@@ -1245,7 +1245,7 @@ try {
 
 console.log('\n[V2] Przesunięcie dat z pamięci; produkcja go ignoruje');
 try {
-  const t = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '3', 'kanban-v1': mkState([mkTask({ t: 'x' })]) } });
+  const t = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '3', 'kanban-v1-test': mkState([mkTask({ t: 'x' })]) } });
   ok(t.ev('VDAY') === 3 && t.ev('today()') === D(3) && t.ev('addDays(1)') === D(4), 'test wczytuje przesunięcie 3 dni (today, addDays)');
   ok(t.ev('ds(new Date(nowD().getTime()-864e5))') === D(2) && t.ev('wd0()') === ((new Date(Date.now() + 3 * 864e5).getDay() + 6) % 7), '„wczoraj” i dzień tygodnia też przesunięte');
   const p = await boot('', { ls: { 'kanban-vd-test': '5', 'kanban-v1': mkState([mkTask({ t: 'x' })]) } });
@@ -1434,6 +1434,31 @@ try {
   const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([q('q1')], { last: D(-1), areas: ARD() }) } });
   en.ev("tab='set';render()"); ok(/Draws per week/.test(mainText(en)) && /Safety limit/.test(mainText(en)), 'interfejs EN');
   ok([a, b, c, d, e, f, m, n, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d, e, f, m, n, en].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[V3] Odświeżenie z produkcji przywraca prawdziwy kalendarz (wirtualne dni = 0)');
+try {
+  const own = mkState([mkTask({ t: 'Stare testowe' })]);
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '17', 'kanban-v1': prodState, 'kanban-v1-test': own } });
+  ok(a.ev('VDAY') === 17 && a.ev('today()') === D(17), 'przed odświeżeniem: przesunięcie 17 dni z pamięci');
+  a.ev('reloadApp=()=>{window.__reloaded=true}'); a.ev("tab='set';render()");
+  a.d.querySelector('[data-a=refreshtest]').click();
+  ok(a.w.localStorage.getItem('kanban-vd-test') === '17' && a.ev('VDAY') === 17, 'bez potwierdzenia przesunięcie zostaje');
+  a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(a.w.localStorage.getItem('kanban-vd-test') === null && a.ev('VDAY') === 0 && a.ev('today()') === D(0), 'po odświeżeniu z produkcji: przesunięcie usunięte, dziś = prawdziwa data');
+  ok(JSON.parse(a.w.localStorage.getItem('kanban-v1-test')).tasks.length === prodState.tasks.length && a.w.__reloaded === true, 'dane testowe = produkcja, aplikacja przeładowana');
+  // zrzut przeżywa odświeżenie
+  const b = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '4', 'kanban-snap-test': JSON.stringify({ at: 1, vd: 4, v: '1', src: 'kanban-v1-test', day: D(4), s: own }), 'kanban-v1': prodState, 'kanban-v1-test': own } });
+  b.ev('reloadApp=()=>{}'); b.ev("tab='set';render()"); b.d.querySelector('[data-a=refreshtest]').click(); b.d.querySelector('#dlg [data-o="0"]').click();
+  ok(b.w.localStorage.getItem('kanban-snap-test') !== null && b.ev('VDAY') === 0, 'zrzut zostaje po odświeżeniu (przywrócenie go przywraca też jego przesunięcie)');
+  // pierwsze wejście w test z pozostałością przesunięcia (baza testowa pusta)
+  const c = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '9', 'kanban-v1': prodState } });
+  ok(c.ev('VDAY') === 0 && c.w.localStorage.getItem('kanban-vd-test') === null && c.ev('today()') === D(0), 'pierwsze wejście w test z kopią produkcji też zaczyna od prawdziwej daty');
+  // bez danych produkcyjnych odświeżenie nie rusza przesunięcia
+  const d = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-vd-test': '6', 'kanban-v1-test': own } });
+  d.ev('reloadApp=()=>{}'); d.ev("tab='set';render()"); d.d.querySelector('[data-a=refreshtest]').click(); d.d.querySelector('#dlg [data-o="0"]').click();
+  ok(d.ev('VDAY') === 6 && d.w.localStorage.getItem('kanban-vd-test') === '6', 'gdy nie ma czego skopiować, przesunięcie zostaje (dane testowe bez zmian)');
+  ok([a, b, c, d].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d].flatMap(x => x.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
