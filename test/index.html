@@ -124,7 +124,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.27.0</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.28.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -135,7 +135,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.27.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.28.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -352,7 +352,7 @@ function roll(){const td=today();
   penRun(td);
   if(S.last!==td)genRep(false);
  if(S.keep&&S.last!==td){const r=aggTry(S,td,S.keep);if(!r.ok)log('e','compact','auto '+r.err);else if(!r.none){S=r.c;S.cmp={at:Date.now(),ent:r.ent,tasks:r.tasks,saved:r.saved};log('i','compact','auto ent='+r.ent+' tasks='+r.tasks)}}
- const mv=sched();if(S.last!==td&&S.dw!==0&&!(S.draw&&S.draw.d===td)&&!mv){const t=drawPick(S,td);if(t){toDay(t);t.dr=td;S.draw={d:td,id:t.id};const nm=esc(t.t)+(S.areas.length>1?' · '+esc((S.areas.find(a=>a.id===t.area)||{name:''}).name):'');setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:nm}),7000),900)}}
+ const mv=sched();if(S.last!==td){S.tasks.forEach(t=>{if(t.st==='todo'&&!t.tpl&&!t.cr)t.cr=td});if(S.dw!==0){const pl=drawPlan(S,td);if(!(S.draw&&S.draw.d===td)&&!mv&&pl.days.includes(td)&&!drawBlocked(S)){const t=drawPick(S,td);if(t){toDay(t);t.dr=td;pl.done=(pl.done|0)+1;S.draw={d:td,id:t.id};const nm=esc(t.t)+(S.areas.length>1?' · '+esc((S.areas.find(a=>a.id===t.area)||{name:''}).name):'');setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:nm}),7000),900)}}}}
  S.last=td;S.created=S.created||td;save();
  if(bkDays()>=14&&S.remind!==td){S.remind=td;save();setTimeout(()=>toast(tr('Minęło {n} dni od ostatniej kopii. Zrób eksport w Ustawieniach (⚙).',{n:bkDays()}),6000),700)}}
 const pend=()=>S.log.filter(l=>l.res==='fail'&&!l.reason);
@@ -474,12 +474,33 @@ function penPunDel(s,id,td){const p=s.pn.find(x=>x.id===id);if(!p)return{ok:fals
 /* Szarość i brak doodla: ławka trwa, ale nie w czasie pauzy listy zadania. */
 const penGray=(s,td)=>penBenched(s).some(id=>{const t=penTpl(s,id);return t&&!pauseOn(s,t.area,td)});
 /* PEN-END */
-/* DRAW-BEGIN: codzienne losowanie jednego zadania z „Do zrobienia” na „Dzisiaj”. Czysta funkcja (bez DOM, bez globalnego S), testowana w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd) i PAUSE (pauseOn).
-   Losuje spośród zadań jednorazowych w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, z list bez aktywnej pauzy. */
-const DRAW_SKIP=3;
-function drawPick(s,td,rng){const since=aAdd(td,-DRAW_SKIP),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since);
- const c=(s.tasks||[]).filter(t=>t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&!rp(t));
- return c.length?c[Math.min(c.length-1,Math.floor((rng?rng():Math.random())*c.length))]:null}
+/* DRAW-BEGIN: codzienne losowanie jednego zadania z „Do zrobienia” na „Dzisiaj”. Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd, aDt) i PAUSE (pauseOn).
+   Ustawienia: s.dw (0 = wyłączone), s.dn = ile losowań tygodniowo (0–7, domyślnie 3), s.dg = bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już tyle zadań jednorazowych (0 = bez limitu, domyślnie 3),
+   area.dy = dni tygodnia (0=nd…6=so), w które lista bierze udział w losowaniu (domyślnie pon–pt). s.dp = plan tygodnia {w:poniedziałek,sig,days:[daty],done}.
+   Losuje spośród zadań jednorazowych w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, z list bez aktywnej pauzy i dopuszczonych w dany dzień tygodnia.
+   Starsze zadania mają większą wagę (x.cr = dzień, od którego czekają). */
+const DRAW_SKIP=3,DRAW_DN=3,DRAW_DG=3,DRAW_WD=[1,2,3,4,5];
+const drawWk=td=>aAdd(td,-((aDt(td).getDay()+6)%7));
+const drawDays=a=>a&&Array.isArray(a.dy)?a.dy.filter(d=>Number.isInteger(d)&&d>=0&&d<=6):DRAW_WD;
+const drawN=s=>s.dn===undefined||s.dn===null?DRAW_DN:Math.max(0,Math.min(7,s.dn|0));
+const drawG=s=>s.dg===undefined||s.dg===null?DRAW_DG:Math.max(0,Math.min(20,s.dg|0));
+const drawSig=s=>drawN(s)+'|'+(s.areas||[]).map(a=>a.id+':'+drawDays(a).slice().sort().join('')).join(',');
+/* Plan tygodnia: w które dni (spośród dozwolonych przez jakąkolwiek listę, od dziś do niedzieli) losujemy, z odstępami. Plan jest stały w tygodniu, dopóki nie zmienią się ustawienia. */
+function drawPlan(s,td,rng){const w=drawWk(td),sig=drawSig(s),p=s.dp;if(p&&p.w===w&&p.sig===sig)return p;
+ const r=rng||Math.random,done=p&&p.w===w?p.done|0:0,k=Math.max(0,drawN(s)-done),W=new Set((s.areas||[]).flatMap(drawDays)),cand=[],today=s.draw&&s.draw.d===td;
+ for(let i=0;i<7;i++){const d=aAdd(w,i);if((d>td||(d===td&&!today))&&W.has(aDt(d).getDay()))cand.push(d)}
+ let days=[];
+ if(k>=cand.length)days=cand.slice();
+ else if(k>0){let best=null,bs=-1;for(let t=0;t<60;t++){const pool=cand.slice(),pick=[];while(pick.length<k)pick.push(pool.splice(Math.floor(r()*pool.length),1)[0]);pick.sort();let sc=7;for(let i=1;i<pick.length;i++){const g=Math.round((aDt(pick[i])-aDt(pick[i-1]))/864e5);if(g<sc)sc=g}if(sc>bs){bs=sc;best=pick}}days=best}
+ s.dp={w,sig,days,done};return s.dp}
+/* Bezpiecznik zmęczenia: za dużo zadań jednorazowych już czeka na „Dzisiaj”. */
+const drawBlocked=s=>{const g=drawG(s);return g>0&&(s.tasks||[]).filter(t=>t.st==='prog'&&!t.tpl&&t.rep&&t.rep.k==='none').length>=g};
+function drawPick(s,td,rng){const since=aAdd(td,-DRAW_SKIP),wd=aDt(td).getDay(),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since),
+  ar=id=>(s.areas||[]).find(a=>a.id===id);
+ const c=(s.tasks||[]).filter(t=>t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&drawDays(ar(t.area)).includes(wd)&&!rp(t));
+ if(!c.length)return null;
+ const wt=c.map(t=>t.cr?1+Math.min(8,Math.max(0,Math.floor(Math.round((aDt(td)-aDt(t.cr))/864e5)/7))):1),tot=wt.reduce((a,b)=>a+b,0);
+ let x=(rng?rng():Math.random())*tot;for(let i=0;i<c.length;i++){x-=wt[i];if(x<0)return c[i]}return c[c.length-1]}
 /* DRAW-END */
 penInit(S);let PEN_J=null;
 /* BALANCE-BEGIN: bilans list: jak idzie każdej liście względem jej własnej normy (ostatnie 7 dni kontra średnia z 4 pełnych tygodni sprzed ostatniego). Czyste funkcje (bez DOM), testowane w tools/balance.test.mjs. Wymaga bloków AGG i PAUSE */
@@ -643,7 +664,15 @@ async function ddShow(replay){if(penBenched(S).length){if(replay)toast(tr('Na ka
  }finally{DD.busy=false}}
 function ddMaybeShow(){if(penBenched(S).length||!S.dd.on||S.dd.shown===today()||DD.busy||$('dlg').open||S.sprint||$('spov'))return;ddShow(false)}
 const DDS=[[0,'Statycznie'],[2.4,'Wolno'],[1.6,'Normalnie'],[1,'Szybko']];
-function drawBox(){return `<h3>${tr('Losowanie zadania na dziś')}</h3><p class=mu>${tr('Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.')}</p><div><label class=ck><input type=checkbox id=drawon ${S.dw!==0?'checked':''}>${tr('Losuj codziennie jedno zadanie')}</label></div>`}
+function drawBox(){const n=drawN(S),g=drawG(S),pl=S.dp&&S.dp.w===drawWk(today())?S.dp:null,
+ sel=(id,from,to,v,lab)=>`<select id=${id}>${Array.from({length:to-from+1},(_,i)=>from+i).map(i=>`<option value=${i}${i===v?' selected':''}>${lab?lab(i):i}</option>`).join('')}</select>`,
+ rows=S.areas.map(a=>`<div style="margin:8px 0"><div style="font-weight:600">${esc(a.name)}</div><div>${[1,2,3,4,5,6,0].map(d=>`<label class=ck><input type=checkbox data-ad="${a.id}" value=${d}${drawDays(a).includes(d)?' checked':''}>${DN(d)}</label>`).join('')}</div></div>`).join('');
+ return `<h3>${tr('Losowanie zadania na dziś')}</h3><p class=mu>${tr('Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.')}</p>
+ <div><label class=ck><input type=checkbox id=drawon ${S.dw!==0?'checked':''}>${tr('Losuj zadania')}</label></div>
+ <div class=row><label>${tr('Ile losowań tygodniowo')} ${sel('drawn',1,7,Math.max(1,n))}</label></div>
+ <div class=row><label>${tr('Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań')} ${sel('drawg',0,8,g,i=>i?i:tr('bez limitu'))}</label></div>
+ <p class=mu>${S.dw!==0?(pl&&pl.days.length?tr('Losowania w tym tygodniu: {d}',{d:pl.days.map(d=>DN(aDt(d).getDay())+' '+dm(d)).join(', ')}):tr('W tym tygodniu nie ma już losowań.')):''}</p>
+ <div class=mu style="margin-top:6px">${tr('Dni, w które dana lista bierze udział w losowaniu:')}</div>${rows}`}
 function ddBox(){const sp=S.dd.speed,cust=!DDS.some(o=>o[0]===sp);
  return `<h3>${tr('Doodle dnia')}</h3><p class=mu>${tr('Raz dziennie krótka scena z postacią przy pracy i zdanie motywujące, oparte o Twoje wyniki.')}</p><div><label class=ck><input type=checkbox id=ddon ${S.dd.on?'checked':''}>${tr('Pokazuj raz dziennie')}</label></div>`
   +`<label style="margin-top:6px">${tr('Tempo animacji')}<select id=ddspeed>${DDS.map(([v,n])=>`<option value=${v} ${v===sp?'selected':''}>${tr(n)}</option>`).join('')}${cust?`<option value=${sp} selected>${tr('Własne')} ×${sp}</option>`:''}</select></label>`
@@ -947,7 +976,10 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){const v=e.target.val
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rd'||t.id==='rf'){S.rate[t.id==='rd'?'d':'f']=Math.max(0,Math.min(99,Math.floor(+t.value)||0));save();render();return}
  if(t.id==='per'){per=+t.value;smore=null;open=null;render();return}
- if(t.id==='drawon'){S.dw=t.checked?1:0;save();return}
+ if(t.id==='drawon'){S.dw=t.checked?1:0;save();render();return}
+ if(t.id==='drawn'){S.dn=+t.value;drawPlan(S,today());save();render();return}
+ if(t.id==='drawg'){S.dg=+t.value;save();return}
+ if(t.dataset&&t.dataset.ad){const a=S.areas.find(q=>q.id===t.dataset.ad);if(a){const d=+t.value,cur=drawDays(a).filter(x=>x!==d);if(t.checked)cur.push(d);a.dy=cur.sort();drawPlan(S,today());save();render()}return}
  if(t.id==='ddon'){S.dd.on=t.checked;if(t.checked)delete S.dd.shown;save();if(t.checked)ddShow(false);return}
  if(t.id==='ddspeed'){S.dd.speed=+t.value;save();ddShow(true);return}
  if(t.id==='keepsel'){onKeep(+t.value);return}

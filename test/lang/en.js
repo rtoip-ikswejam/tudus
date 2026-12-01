@@ -498,9 +498,15 @@
 "Powód odłożenia (opcjonalnie)": "Reason for postponing (optional)",
 "Powód odłożenia (wyczyść, żeby usunąć)": "Reason for postponing (clear to remove)",
 "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "e.g. Tom is on sick leave, check in 2 weeks",
-"Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.": "If no one-off task comes into “Today” by its date in the morning, the app draws one from “To do” (no date, no postponing reason, not postponed in the last 3 days) and puts it on today. One a day, so the list keeps flowing.",
 "Losowanie zadania na dziś": "Draw a task for today",
-"Losuj codziennie jedno zadanie": "Draw one task every day",
 "Wylosowane z „Do zrobienia”": "Drawn from “To do”",
-"🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Drawn for today from “To do”: {t}"
+"🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Drawn for today from “To do”: {t}",
+"Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań": "Safety limit: do not draw when “Today” already has this many tasks waiting",
+"Dni, w które dana lista bierze udział w losowaniu:": "Days on which each list takes part in the draw:",
+"Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.": "If no one-off task comes into “Today” by its date on a draw day, the app draws one from “To do” (no date, no postponing reason, not postponed in the last 3 days) and puts it on today. Older tasks are more likely to be picked. Draw days are spread over the week and you get a breather on the others.",
+"Ile losowań tygodniowo": "Draws per week",
+"Losowania w tym tygodniu: {d}": "Draws this week: {d}",
+"Losuj zadania": "Draw tasks",
+"W tym tygodniu nie ma już losowań.": "No more draws this week.",
+"bez limitu": "no limit"
 };

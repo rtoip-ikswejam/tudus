@@ -1325,10 +1325,11 @@ try {
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
 // ---------- losowanie zadania na dziś ----------
+const DRAWALL = { dn: 7, areas: [{ id: 'a1', name: 'Prywatna', color: '#2a9d8f', dy: [0, 1, 2, 3, 4, 5, 6] }, { id: 'a2', name: 'Zawodowa', color: '#3976be', dy: [0, 1, 2, 3, 4, 5, 6] }] };
 console.log('\n[L1] Poranne losowanie jednego zadania z „Do zrobienia”');
 try {
   const todo3 = (extra = []) => [mkTask({ id: 'q1', t: 'Pierwsze czekające', st: 'todo', ord: 0 }), mkTask({ id: 'q2', t: 'Drugie czekające', st: 'todo', ord: 1 }), mkTask({ id: 'q3', t: 'Trzecie czekające', st: 'todo', ord: 2 }), ...extra];
-  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(todo3(), { last: D(-1) }) } });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(todo3(), { last: D(-1), ...DRAWALL }) } });
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
   const drawn = a.ev("S.tasks.filter(t=>t.dr===today())");
   ok(drawn.length === 1 && drawn[0].st === 'prog' && drawn[0].date === D(0), 'rano wylosowano dokładnie jedno zadanie i wrzucono na dziś', JSON.stringify(drawn.map(t => t.id)));
@@ -1354,7 +1355,7 @@ try {
 
 console.log('\n[L2] Kiedy nie losujemy');
 try {
-  const boot2 = (tasks, extra = {}) => boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(tasks, { last: D(-1), ...extra }) } });
+  const boot2 = (tasks, extra = {}) => boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(tasks, { last: D(-1), ...DRAWALL, ...extra }) } });
   const q = (id, extra = {}) => mkTask({ id, t: 'Zadanie ' + id, st: 'todo', ...extra });
   // coś jednorazowego wpadło z terminu dziś
   const a = await boot2([q('q1'), q('q2'), q('dz', { at: D(0) })]);
@@ -1386,9 +1387,65 @@ try {
   ok(i.ev("document.getElementById('drawon').checked") === true && /Losowanie zadania na dziś/.test(mainText(i)), 'Ustawienia: przełącznik włączony domyślnie');
   i.ev("var c=document.getElementById('drawon');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))");
   ok(i.ev('S.dw') === 0 && JSON.parse(i.w.localStorage.getItem('kanban-v1-test')).dw === 0, 'wyłączenie zapisuje się');
-  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([q('q1')], { last: D(-1) }) } });
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([q('q1')], { last: D(-1), ...DRAWALL }) } });
   await sleep(1300); ok(/Drawn for today/.test(toastText(en)), 'komunikat po angielsku');
   ok([a, b, c, d, e, f, g, h, i, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d, e, f, g, h, i, en].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[L3] Plan tygodnia, dni per lista, bezpiecznik, wiek zadań, ustawienia');
+try {
+  const wd = new Date().getDay(); // dzień tygodnia „dziś” w teście (prawdziwa data)
+  const q = (id, extra = {}) => mkTask({ id, t: 'Zadanie ' + id, st: 'todo', ...extra });
+  const AR = (dy1, dy2) => [{ id: 'a1', name: 'Prywatna', color: '#2a9d8f', dy: dy1 }, { id: 'a2', name: 'Zawodowa', color: '#3976be', dy: dy2 }];
+  const bt = (tasks, extra = {}) => boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState(tasks, { last: D(-1), ...extra }) } });
+  // plan zapisany, zgodny z losowaniem tego dnia
+  const a = await bt([q('q1'), q('q2'), q('q3')], { dn: 2, areas: AR([0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6]) });
+  const plan = a.ev('S.dp');
+  ok(!!plan && plan.days.length >= 1 && plan.days.length <= 2 && plan.days.every(d => d >= D(0)), 'po porannym rozliczeniu jest plan tygodnia (najwyżej 2 dni, od dziś)', JSON.stringify(plan));
+  ok((a.ev('S.draw') !== undefined) === plan.days.includes(D(0)), 'losowanie dziś tylko wtedy, gdy dziś jest dniem z planu');
+  ok(a.ev("S.tasks.every(t=>t.st!=='todo'||t.cr===today())"), 'zadania z „Do zrobienia” dostały znacznik wieku (cr)');
+  if (a.ev('S.draw') !== undefined) ok(a.ev('S.dp.done') === 1, 'licznik wykonanych losowań w tygodniu = 1');
+  // ustawienia: widoczne, zmiana liczby losowań przelicza plan
+  a.ev("tab='set';render()");
+  ok(/Losowania w tym tygodniu:/.test(mainText(a)) && a.ev("document.getElementById('drawn').value") === '2' && a.ev("document.getElementById('drawg').value") === '3', 'Ustawienia: plan tygodnia, liczba losowań i bezpiecznik widoczne');
+  ok(a.d.querySelectorAll('[data-ad]').length === 14, 'siedem dni dla każdej z dwóch list');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'bez animacji z reguł CSS');
+  a.ev("var s=document.getElementById('drawn');s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(a.ev('S.dn') === 1 && a.ev('S.dp.days.length') <= 1 && JSON.parse(a.w.localStorage.getItem('kanban-v1-test')).dn === 1, 'zmiana liczby losowań: zapisana, plan przeliczony');
+  a.ev("var g=document.getElementById('drawg');g.value='0';g.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(a.ev('S.dg') === 0, 'zmiana bezpiecznika zapisana');
+  // dni listy: odznaczenie wszystkich dla a2 i jednego dla a1
+  a.ev("var c=document.querySelector('[data-ad=a2][value=\"3\"]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(a.ev("S.areas.find(x=>x.id==='a2').dy.includes(3)") === false && a.ev("S.areas.find(x=>x.id==='a2').dy.length") === 6, 'odznaczenie dnia listy zapisuje się');
+  a.ev("var c=document.querySelector('[data-ad=a2][value=\"3\"]');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(a.ev("S.areas.find(x=>x.id==='a2').dy.includes(3)"), 'zaznaczenie dnia wraca');
+  // dziś wyłączone dla jednej listy: losuje z drugiej
+  const dis = ALLD => ALLD.filter(d => d !== wd);
+  const ALL7 = [0, 1, 2, 3, 4, 5, 6];
+  const b = await bt([q('prywatne', { area: 'a1' }), q('sluzbowe', { area: 'a2' })], { dn: 7, areas: AR(ALL7, dis(ALL7)) });
+  ok(b.ev('S.draw.id') === 'prywatne', 'dziś lista zawodowa nie bierze udziału: losuje zadanie prywatne');
+  const c = await bt([q('sluzbowe', { area: 'a2' })], { dn: 7, areas: AR(ALL7, dis(ALL7)) });
+  ok(c.ev('S.draw') === undefined && c.ev("S.tasks.find(t=>t.id==='sluzbowe').st") === 'todo', 'dziś tylko zadania z listy, która nie losuje: nic nie losuje');
+  const d = await bt([q('p1', { area: 'a1' })], { dn: 7, areas: AR(dis(ALL7), dis(ALL7)) });
+  ok(d.ev('S.draw') === undefined && d.ev('S.dp.days').every(x => x > D(0)), 'dziś wyłączone dla wszystkich list: plan bez dzisiejszego dnia');
+  // bezpiecznik: trzy zadania jednorazowe na „Dzisiaj”
+  const prog3 = [1, 2, 3].map(i => mkTask({ id: 'pp' + i, t: 'Czeka ' + i, st: 'prog', date: D(0), ord: i }));
+  const e = await bt([q('q1'), ...prog3], { dn: 7, areas: AR(ALL7, ALL7), last: D(-1) });
+  ok(e.ev('S.draw') === undefined && e.ev("S.tasks.find(t=>t.id==='q1').st") === 'todo', 'bezpiecznik: trzy zadania czekają na „Dzisiaj” → nie losuje');
+  const f = await bt([q('q1'), ...prog3], { dn: 7, areas: AR(ALL7, ALL7), dg: 0, last: D(-1) });
+  ok(f.ev('S.draw.id') === 'q1', 'bez limitu (0) losuje mimo zaległości');
+  const g = await bt([q('q1'), ...prog3.slice(0, 2)], { dn: 7, areas: AR(ALL7, ALL7), last: D(-1) });
+  ok(g.ev('S.draw.id') === 'q1', 'dwa czekające < limit 3: losuje');
+  // wiek: zadanie ze znacznikiem sprzed wielu tygodni wygrywa częściej
+  let old = 0; for (let i = 0; i < 12; i++) { const h = await bt([q('stare', { cr: D(-70) }), q('nowe', { cr: D(0) })], { dn: 7, areas: AR(ALL7, ALL7) }); if (h.ev('S.draw.id') === 'stare') old++; }
+  ok(old >= 6, 'zadanie czekające 10 tygodni wygrywa wyraźnie częściej niż świeże (' + old + ' z 12)');
+  // brak ustawień (stare dane): domyślnie 3/tydz., pon–pt, bezpiecznik 3
+  const i = await bt([q('q1')], { last: D(-1) });
+  i.ev("tab='set';render()");
+  ok(i.ev("document.getElementById('drawn').value") === '3' && i.ev("document.getElementById('drawg').value") === '3' && i.ev("S.areas.every(a=>a.dy===undefined)") === true && i.d.querySelectorAll('[data-ad]:checked').length === 10, 'stare dane: domyślnie 3 losowania tygodniowo, bezpiecznik 3, lista pon–pt');
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([q('q1')], { last: D(-1), dn: 3, areas: AR(ALL7, ALL7) }) } });
+  en.ev("tab='set';render()"); ok(/Draws per week/.test(mainText(en)) && /Safety limit/.test(mainText(en)), 'interfejs EN');
+  ok([a, b, c, d, e, f, g, i, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d, e, f, g, i, en].flatMap(x => x.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);

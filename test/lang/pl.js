@@ -498,9 +498,15 @@
 "Powód odłożenia (opcjonalnie)": "Powód odłożenia (opcjonalnie)",
 "Powód odłożenia (wyczyść, żeby usunąć)": "Powód odłożenia (wyczyść, żeby usunąć)",
 "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie": "np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie",
-"Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.": "Gdy rano żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Po jednym dziennie, żeby lista się upłynniała.",
 "Losowanie zadania na dziś": "Losowanie zadania na dziś",
-"Losuj codziennie jedno zadanie": "Losuj codziennie jedno zadanie",
 "Wylosowane z „Do zrobienia”": "Wylosowane z „Do zrobienia”",
-"🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Wylosowane na dziś z „Do zrobienia”: {t}"
+"🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Wylosowane na dziś z „Do zrobienia”: {t}",
+"Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań": "Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań",
+"Dni, w które dana lista bierze udział w losowaniu:": "Dni, w które dana lista bierze udział w losowaniu:",
+"Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.": "Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.",
+"Ile losowań tygodniowo": "Ile losowań tygodniowo",
+"Losowania w tym tygodniu: {d}": "Losowania w tym tygodniu: {d}",
+"Losuj zadania": "Losuj zadania",
+"W tym tygodniu nie ma już losowań.": "W tym tygodniu nie ma już losowań.",
+"bez limitu": "bez limitu"
 };
