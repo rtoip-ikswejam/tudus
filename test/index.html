@@ -124,7 +124,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.28.0</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.29.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -135,7 +135,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.28.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.29.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -334,7 +334,7 @@ function postpone(x,date,note){fail(x,today());delete x.dr;if(!x.tpl&&note!==und
 function postponeSheet(x){const o=[[1,'Jutro'],[2,'Za 2 dni'],[7,'Za tydzień']].map(([n,l])=>[addDays(n),l]);
  sheet(`<h3>${tr('Odłożyć do kiedy?')}</h3><label>${tr('Powód odłożenia (opcjonalnie)')}<input id=pw maxlength=200 value="${esc(x.pw||'')}" placeholder="${tr('np. Tadeusz na zwolnieniu, sprawdzić za 2 tygodnie')}"></label><div class=row><button class="sm pri" id=pn0>${tr('Bez terminu')}</button></div><div class=row>${o.map(([d,l],i)=>`<button class=sm id=pq${i}>${tr(l)}<small>${dm(d)}</small></button>`).join('')}</div><label>${tr('Wybierz datę')}<input id=pd type=date min="${addDays(1)}"></label><div class=row><button class=sm id=px>${tr('Anuluj')}</button><button class="sm pri" id=pg>${tr('Odłóż')}</button></div>`);
  $('dlg').onclick=null;$('px').onclick=()=>$('dlg').close();const pw=()=>$('pw').value;$('pn0').onclick=()=>{const w=pw();$('dlg').close();postpone(x,null,w)};o.forEach(([d],i)=>{$('pq'+i).onclick=()=>{const w=pw();$('dlg').close();postpone(x,d,w)}});$('pg').onclick=()=>{const v=$('pd').value;if(!v||v<=today())return $('pd').focus();const w=pw();$('dlg').close();postpone(x,v,w)}}
-function sched(){const td=today(),m=S.tasks.filter(t=>t.st==='todo'&&t.at&&t.at<=td&&t.rep.k==='none'&&!t.tpl&&!pauseOn(S,t.area,td));m.forEach(t=>{const lt=t.at<td&&pauseOn(S,t.area,t.at)?t.at:null;delete t.at;toDay(t);if(lt){t.late=lt;put(t)}});return m.length}
+function sched(){const td=today(),m=S.tasks.filter(t=>t.st==='todo'&&t.at&&t.at<=td&&t.rep.k==='none'&&!t.tpl&&!pauseOn(S,t.area,td));m.forEach(t=>{const lt=t.at<td&&pauseOn(S,t.area,t.at)?t.at:null;delete t.at;toDay(t);if(lt){t.late=lt;put(t)}});return m}
 function penEv(e){const t=esc(e.title),yd=ds(new Date(nowD().getTime()-864e5)),dd=e.d&&e.d!==yd&&e.d!==today()?` <span class=mu>· ${dm(e.d)}</span>`:'';
  const m=e.k==='y1'?tr('🟨 Żółta kartka: „{t}” nie zrobione. Jeszcze dwa takie niewykonania z rzędu i będzie czerwona kartka.',{t}):e.k==='y2'?tr('🟨🟨 Druga żółta kartka: „{t}” znowu nie zrobione. To ostatnie ostrzeżenie: kolejne niewykonanie to czerwona kartka.',{t}):e.k==='r2'?tr('🟥 „{t}” nadal nie zrobione. Kolejny dzień na karnej ławce, kolejna kara.',{t})+`<br><b>${tr('Kara: {p}',{p:esc(e.pt)})}</b>`:tr('🟥 Czerwona kartka: „{t}”. Karna ławka trwa, dopóki nie zrobisz tego zadania, a każdy kolejny dzień bez zrobienia to nowa kara.',{t})+`<br><b>${tr('Kara: {p}',{p:esc(e.pt)})}</b>`;
  return `<div class=rb style="margin:10px 0;display:block">${m}${dd}</div>`}
@@ -352,7 +352,9 @@ function roll(){const td=today();
   penRun(td);
   if(S.last!==td)genRep(false);
  if(S.keep&&S.last!==td){const r=aggTry(S,td,S.keep);if(!r.ok)log('e','compact','auto '+r.err);else if(!r.none){S=r.c;S.cmp={at:Date.now(),ent:r.ent,tasks:r.tasks,saved:r.saved};log('i','compact','auto ent='+r.ent+' tasks='+r.tasks)}}
- const mv=sched();if(S.last!==td){S.tasks.forEach(t=>{if(t.st==='todo'&&!t.tpl&&!t.cr)t.cr=td});if(S.dw!==0){const pl=drawPlan(S,td);if(!(S.draw&&S.draw.d===td)&&!mv&&pl.days.includes(td)&&!drawBlocked(S)){const t=drawPick(S,td);if(t){toDay(t);t.dr=td;pl.done=(pl.done|0)+1;S.draw={d:td,id:t.id};const nm=esc(t.t)+(S.areas.length>1?' · '+esc((S.areas.find(a=>a.id===t.area)||{name:''}).name):'');setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:nm}),7000),900)}}}}
+ const mv=sched();if(S.last!==td){S.tasks.forEach(t=>{if(t.st==='todo'&&!t.tpl&&!t.cr)t.cr=td});
+  if(S.dw!==0){const got=[];S.areas.forEach(a=>{const pl=drawPlan(S,a,td);if(a.dl!==td&&!mv.some(t=>t.area===a.id)&&pl.days.includes(td)&&!drawBlocked(S,a)){const t=drawPick(S,td,null,a.id);if(t){toDay(t);t.dr=td;pl.done=(pl.done|0)+1;a.dl=td;got.push(esc(t.t)+(S.areas.length>1?' · '+esc(a.name):''))}}});
+   if(got.length)setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:got.join('; ')}),7000),900)}}
  S.last=td;S.created=S.created||td;save();
  if(bkDays()>=14&&S.remind!==td){S.remind=td;save();setTimeout(()=>toast(tr('Minęło {n} dni od ostatniej kopii. Zrób eksport w Ustawieniach (⚙).',{n:bkDays()}),6000),700)}}
 const pend=()=>S.log.filter(l=>l.res==='fail'&&!l.reason);
@@ -474,35 +476,37 @@ function penPunDel(s,id,td){const p=s.pn.find(x=>x.id===id);if(!p)return{ok:fals
 /* Szarość i brak doodla: ławka trwa, ale nie w czasie pauzy listy zadania. */
 const penGray=(s,td)=>penBenched(s).some(id=>{const t=penTpl(s,id);return t&&!pauseOn(s,t.area,td)});
 /* PEN-END */
-/* DRAW-BEGIN: codzienne losowanie jednego zadania z „Do zrobienia” na „Dzisiaj”. Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd, aDt) i PAUSE (pauseOn).
-   Ustawienia: s.dw (0 = wyłączone), s.dn = ile losowań tygodniowo (0–7, domyślnie 3), s.dg = bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już tyle zadań jednorazowych (0 = bez limitu, domyślnie 3),
-   area.dy = dni tygodnia (0=nd…6=so), w które lista bierze udział w losowaniu (domyślnie pon–pt). s.dp = plan tygodnia {w:poniedziałek,sig,days:[daty],done}.
-   Losuje spośród zadań jednorazowych w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, z list bez aktywnej pauzy i dopuszczonych w dany dzień tygodnia.
+/* DRAW-BEGIN: losowanie zadań z „Do zrobienia” na „Dzisiaj”, niezależnie dla każdej listy. Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd, aDt) i PAUSE (pauseOn).
+   Ustawienia listy (area): dn = ile losowań tygodniowo (0–7, domyślnie 3; 0 = lista nie losuje), dy = dni tygodnia (0=nd…6=so, domyślnie pon–pt), dg = bezpiecznik: nie losuj, gdy na „Dzisiaj” tej listy czeka już tyle zadań jednorazowych (0 = bez limitu, domyślnie 5),
+   dp = plan tygodnia listy {w:poniedziałek,sig,days:[daty],done}, dl = dzień ostatniego losowania na liście. Globalnie tylko s.dw (0 = losowanie wyłączone).
+   Losuje spośród zadań jednorazowych tej listy w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, gdy lista nie jest w pauzie.
    Starsze zadania mają większą wagę (x.cr = dzień, od którego czekają). */
-const DRAW_SKIP=3,DRAW_DN=3,DRAW_DG=3,DRAW_WD=[1,2,3,4,5];
+const DRAW_SKIP=3,DRAW_DN=3,DRAW_DG=5,DRAW_WD=[1,2,3,4,5];
 const drawWk=td=>aAdd(td,-((aDt(td).getDay()+6)%7));
 const drawDays=a=>a&&Array.isArray(a.dy)?a.dy.filter(d=>Number.isInteger(d)&&d>=0&&d<=6):DRAW_WD;
-const drawN=s=>s.dn===undefined||s.dn===null?DRAW_DN:Math.max(0,Math.min(7,s.dn|0));
-const drawG=s=>s.dg===undefined||s.dg===null?DRAW_DG:Math.max(0,Math.min(20,s.dg|0));
-const drawSig=s=>drawN(s)+'|'+(s.areas||[]).map(a=>a.id+':'+drawDays(a).slice().sort().join('')).join(',');
-/* Plan tygodnia: w które dni (spośród dozwolonych przez jakąkolwiek listę, od dziś do niedzieli) losujemy, z odstępami. Plan jest stały w tygodniu, dopóki nie zmienią się ustawienia. */
-function drawPlan(s,td,rng){const w=drawWk(td),sig=drawSig(s),p=s.dp;if(p&&p.w===w&&p.sig===sig)return p;
- const r=rng||Math.random,done=p&&p.w===w?p.done|0:0,k=Math.max(0,drawN(s)-done),W=new Set((s.areas||[]).flatMap(drawDays)),cand=[],today=s.draw&&s.draw.d===td;
+const drawN=a=>!a||a.dn===undefined||a.dn===null?DRAW_DN:Math.max(0,Math.min(7,a.dn|0));
+const drawG=a=>!a||a.dg===undefined||a.dg===null?DRAW_DG:Math.max(0,Math.min(30,a.dg|0));
+const drawSig=a=>drawN(a)+'|'+drawDays(a).slice().sort().join('');
+/* Migracja z 1.28 (ustawienia globalne s.dn, s.dg, plan s.dp, s.draw): jeśli użytkownik je zmienił, kopiują się na listy, które nie mają własnych. */
+function drawInit(s){for(const a of s.areas||[]){if(s.dn!==undefined&&a.dn===undefined)a.dn=s.dn;if(s.dg!==undefined&&a.dg===undefined)a.dg=s.dg}delete s.dn;delete s.dg;delete s.dp;delete s.draw;return s}
+/* Plan tygodnia listy: w które dni (dozwolone dla listy, od dziś do niedzieli) losujemy, z odstępami. Plan jest stały w tygodniu, dopóki nie zmienią się ustawienia listy. */
+function drawPlan(s,a,td,rng){const w=drawWk(td),sig=drawSig(a),p=a.dp;if(p&&p.w===w&&p.sig===sig)return p;
+ const r=rng||Math.random,done=p&&p.w===w?p.done|0:0,k=Math.max(0,drawN(a)-done),W=new Set(drawDays(a)),cand=[],today=a.dl===td;
  for(let i=0;i<7;i++){const d=aAdd(w,i);if((d>td||(d===td&&!today))&&W.has(aDt(d).getDay()))cand.push(d)}
  let days=[];
  if(k>=cand.length)days=cand.slice();
  else if(k>0){let best=null,bs=-1;for(let t=0;t<60;t++){const pool=cand.slice(),pick=[];while(pick.length<k)pick.push(pool.splice(Math.floor(r()*pool.length),1)[0]);pick.sort();let sc=7;for(let i=1;i<pick.length;i++){const g=Math.round((aDt(pick[i])-aDt(pick[i-1]))/864e5);if(g<sc)sc=g}if(sc>bs){bs=sc;best=pick}}days=best}
- s.dp={w,sig,days,done};return s.dp}
-/* Bezpiecznik zmęczenia: za dużo zadań jednorazowych już czeka na „Dzisiaj”. */
-const drawBlocked=s=>{const g=drawG(s);return g>0&&(s.tasks||[]).filter(t=>t.st==='prog'&&!t.tpl&&t.rep&&t.rep.k==='none').length>=g};
-function drawPick(s,td,rng){const since=aAdd(td,-DRAW_SKIP),wd=aDt(td).getDay(),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since),
+ a.dp={w,sig,days,done};return a.dp}
+/* Bezpiecznik zmęczenia listy: za dużo zadań jednorazowych tej listy już czeka na „Dzisiaj”. */
+const drawBlocked=(s,a)=>{const g=drawG(a);return g>0&&(s.tasks||[]).filter(t=>t.area===a.id&&t.st==='prog'&&!t.tpl&&t.rep&&t.rep.k==='none').length>=g};
+function drawPick(s,td,rng,areaId){const since=aAdd(td,-DRAW_SKIP),wd=aDt(td).getDay(),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since),
   ar=id=>(s.areas||[]).find(a=>a.id===id);
- const c=(s.tasks||[]).filter(t=>t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&drawDays(ar(t.area)).includes(wd)&&!rp(t));
+ const c=(s.tasks||[]).filter(t=>(areaId===undefined||t.area===areaId)&&t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&drawDays(ar(t.area)).includes(wd)&&!rp(t));
  if(!c.length)return null;
  const wt=c.map(t=>t.cr?1+Math.min(8,Math.max(0,Math.floor(Math.round((aDt(td)-aDt(t.cr))/864e5)/7))):1),tot=wt.reduce((a,b)=>a+b,0);
  let x=(rng?rng():Math.random())*tot;for(let i=0;i<c.length;i++){x-=wt[i];if(x<0)return c[i]}return c[c.length-1]}
 /* DRAW-END */
-penInit(S);let PEN_J=null;
+penInit(S);drawInit(S);let PEN_J=null;
 /* BALANCE-BEGIN: bilans list: jak idzie każdej liście względem jej własnej normy (ostatnie 7 dni kontra średnia z 4 pełnych tygodni sprzed ostatniego). Czyste funkcje (bez DOM), testowane w tools/balance.test.mjs. Wymaga bloków AGG i PAUSE */
 const BAL_MIN=3,BAL_DAYS=5;
 function balStats(s,td){const done=(s.log||[]).filter(l=>l.res==='done'&&l.date),m0=aMon(td),r0=aAdd(td,-7),r1=aAdd(td,-1),mons=[2,3,4,5].map(i=>aAdd(m0,-7*i));
@@ -615,7 +619,7 @@ function snapSave(){try{localStorage.setItem(SNK,JSON.stringify({at:Date.now(),v
 function vdBox(){const sn=snapGet(),at=sn?new Date(sn.at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'}):'';
  return`<div class=c style="border-left-color:#d97706 !important"><div style="font-weight:700;margin-bottom:4px">${tr('Wirtualne dni (tylko test)')}</div><div class=mu style="margin-bottom:10px">${tr('Dziś w aplikacji: {d} (przesunięcie względem prawdziwej daty: {n} dni). „Zamknij dobę” przesuwa datę o jeden dzień i robi to, co aplikacja robi rano: wygasza zadania, liczy kartki, strzały i nagrody. Zrzut zapamiętuje całą bazę testową, jeden naraz.',{d:dm(today()),n:VDAY})}</div><div class=row><button class="sm pri" data-a=vdnext>${tr('Zamknij dobę')}</button><button class=sm data-a=snapsave>${tr('Zapisz zrzut')}</button><button class=sm data-a=snaprest${sn?'':' disabled'}>${tr('Przywróć zrzut')}</button></div><p class=mu>${sn?tr('Zrzut: {a} · z bazy testowej ({k}) · dzień w aplikacji: {d} · v{v}',{a:esc(at),k:esc(sn.src||''),d:dm(sn.day),v:esc(sn.v||'')}):tr('Zrzutu jeszcze nie ma.')}</p></div>`}
 function vdNext(){VDAY++;try{localStorage.setItem(VDK,String(VDAY))}catch(e){}log('i','vday','+1 -> '+today());roll();render();showRecap();toast(tr('Zamknięto dobę. Dziś: {d}',{d:dm(today())}),2500)}
-function snapRestore(){const sn=snapGet();if(!sn||!sn.s)return toast(tr('Zrzutu jeszcze nie ma.'));S=sn.s;migrate(S);penInit(S);VDAY=Math.max(0,sn.vd|0);try{localStorage.setItem(VDK,String(VDAY))}catch(e){}save();log('i','snap','restore vd='+VDAY);roll();render();toast(tr('Przywrócono zrzut. Dziś: {d}',{d:dm(today())}),3000)}
+function snapRestore(){const sn=snapGet();if(!sn||!sn.s)return toast(tr('Zrzutu jeszcze nie ma.'));S=sn.s;migrate(S);penInit(S);drawInit(S);VDAY=Math.max(0,sn.vd|0);try{localStorage.setItem(VDK,String(VDAY))}catch(e){}save();log('i','snap','restore vd='+VDAY);roll();render();toast(tr('Przywrócono zrzut. Dziś: {d}',{d:dm(today())}),3000)}
 function pauseSheet(id){const td=today(),p=id?S.pauses.find(x=>x.id===id):null;if(id&&!p)return;const started=!!p&&p.from<=td,ar=p&&p.areas?p.areas:S.areas.map(a=>a.id);
  sheet(`<h3>${tr(p?'Zmień pauzę':'Zaplanuj pauzę')}</h3><label>${tr('Od')}<input id=pzf type=date value="${p?p.from:td}" min="${td}" ${started?'disabled':''}></label><label>${tr('Do')}<input id=pzt type=date value="${p?p.to:aAdd(td,6)}" min="${td}"></label>`
   +`<div class=mu style="margin:10px 0 2px">${tr('Listy objęte pauzą')}</div>${S.areas.map(a=>`<div><label class=ck><input type=checkbox class=pza value="${a.id}" ${ar.includes(a.id)?'checked':''}>${esc(a.name)}</label></div>`).join('')}`
@@ -664,15 +668,15 @@ async function ddShow(replay){if(penBenched(S).length){if(replay)toast(tr('Na ka
  }finally{DD.busy=false}}
 function ddMaybeShow(){if(penBenched(S).length||!S.dd.on||S.dd.shown===today()||DD.busy||$('dlg').open||S.sprint||$('spov'))return;ddShow(false)}
 const DDS=[[0,'Statycznie'],[2.4,'Wolno'],[1.6,'Normalnie'],[1,'Szybko']];
-function drawBox(){const n=drawN(S),g=drawG(S),pl=S.dp&&S.dp.w===drawWk(today())?S.dp:null,
- sel=(id,from,to,v,lab)=>`<select id=${id}>${Array.from({length:to-from+1},(_,i)=>from+i).map(i=>`<option value=${i}${i===v?' selected':''}>${lab?lab(i):i}</option>`).join('')}</select>`,
- rows=S.areas.map(a=>`<div style="margin:8px 0"><div style="font-weight:600">${esc(a.name)}</div><div>${[1,2,3,4,5,6,0].map(d=>`<label class=ck><input type=checkbox data-ad="${a.id}" value=${d}${drawDays(a).includes(d)?' checked':''}>${DN(d)}</label>`).join('')}</div></div>`).join('');
- return `<h3>${tr('Losowanie zadania na dziś')}</h3><p class=mu>${tr('Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.')}</p>
- <div><label class=ck><input type=checkbox id=drawon ${S.dw!==0?'checked':''}>${tr('Losuj zadania')}</label></div>
- <div class=row><label>${tr('Ile losowań tygodniowo')} ${sel('drawn',1,7,Math.max(1,n))}</label></div>
- <div class=row><label>${tr('Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań')} ${sel('drawg',0,8,g,i=>i?i:tr('bez limitu'))}</label></div>
- <p class=mu>${S.dw!==0?(pl&&pl.days.length?tr('Losowania w tym tygodniu: {d}',{d:pl.days.map(d=>DN(aDt(d).getDay())+' '+dm(d)).join(', ')}):tr('W tym tygodniu nie ma już losowań.')):''}</p>
- <div class=mu style="margin-top:6px">${tr('Dni, w które dana lista bierze udział w losowaniu:')}</div>${rows}`}
+function drawBox(){const wk=drawWk(today()),sel=(at,id,from,to,v,lab)=>`<select ${at}="${id}">${Array.from({length:to-from+1},(_,i)=>from+i).map(i=>`<option value=${i}${i===v?' selected':''}>${lab?lab(i):i}</option>`).join('')}</select>`;
+ const rows=S.areas.map(a=>{const pl=a.dp&&a.dp.w===wk?a.dp:null,n=drawN(a);
+  return `<div class=c style="display:block"><div style="font-weight:600;margin-bottom:6px">${esc(a.name)}</div>
+  <div class=row><label>${tr('Losowań tygodniowo')} ${sel('data-an',a.id,0,7,n,i=>i?i:tr('wcale'))}</label></div>
+  <div class=row><label>${tr('Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań')} ${sel('data-ag',a.id,0,12,drawG(a),i=>i?i:tr('bez limitu'))}</label></div>
+  <div>${[1,2,3,4,5,6,0].map(d=>`<label class=ck><input type=checkbox data-ad="${a.id}" value=${d}${drawDays(a).includes(d)?' checked':''}>${DN(d)}</label>`).join('')}</div>
+  <div class=mu style="margin-top:4px">${S.dw!==0&&n>0?(pl&&pl.days.length?tr('Losowania w tym tygodniu: {d}',{d:pl.days.map(d=>DN(aDt(d).getDay())+' '+dm(d)).join(', ')}):tr('W tym tygodniu nie ma już losowań.')):''}</div></div>`}).join('');
+ return `<h3>${tr('Losowanie zadania na dziś')}</h3><p class=mu>${tr('Gdy w dniu losowania żadne zadanie jednorazowe danej listy nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” tej listy (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Każda lista ma własne tempo, dni tygodnia i bezpiecznik; dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.')}</p>
+ <div><label class=ck><input type=checkbox id=drawon ${S.dw!==0?'checked':''}>${tr('Losuj zadania')}</label></div>${rows}`}
 function ddBox(){const sp=S.dd.speed,cust=!DDS.some(o=>o[0]===sp);
  return `<h3>${tr('Doodle dnia')}</h3><p class=mu>${tr('Raz dziennie krótka scena z postacią przy pracy i zdanie motywujące, oparte o Twoje wyniki.')}</p><div><label class=ck><input type=checkbox id=ddon ${S.dd.on?'checked':''}>${tr('Pokazuj raz dziennie')}</label></div>`
   +`<label style="margin-top:6px">${tr('Tempo animacji')}<select id=ddspeed>${DDS.map(([v,n])=>`<option value=${v} ${v===sp?'selected':''}>${tr(n)}</option>`).join('')}${cust?`<option value=${sp} selected>${tr('Własne')} ×${sp}</option>`:''}</select></label>`
@@ -977,9 +981,9 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rd'||t.id==='rf'){S.rate[t.id==='rd'?'d':'f']=Math.max(0,Math.min(99,Math.floor(+t.value)||0));save();render();return}
  if(t.id==='per'){per=+t.value;smore=null;open=null;render();return}
  if(t.id==='drawon'){S.dw=t.checked?1:0;save();render();return}
- if(t.id==='drawn'){S.dn=+t.value;drawPlan(S,today());save();render();return}
- if(t.id==='drawg'){S.dg=+t.value;save();return}
- if(t.dataset&&t.dataset.ad){const a=S.areas.find(q=>q.id===t.dataset.ad);if(a){const d=+t.value,cur=drawDays(a).filter(x=>x!==d);if(t.checked)cur.push(d);a.dy=cur.sort();drawPlan(S,today());save();render()}return}
+ if(t.dataset&&t.dataset.an!==undefined){const a=S.areas.find(q=>q.id===t.dataset.an);if(a){a.dn=+t.value;drawPlan(S,a,today());save();render()}return}
+ if(t.dataset&&t.dataset.ag!==undefined){const a=S.areas.find(q=>q.id===t.dataset.ag);if(a){a.dg=+t.value;save()}return}
+ if(t.dataset&&t.dataset.ad){const a=S.areas.find(q=>q.id===t.dataset.ad);if(a){const d=+t.value,cur=drawDays(a).filter(x=>x!==d);if(t.checked)cur.push(d);a.dy=cur.sort();drawPlan(S,a,today());save();render()}return}
  if(t.id==='ddon'){S.dd.on=t.checked;if(t.checked)delete S.dd.shown;save();if(t.checked)ddShow(false);return}
  if(t.id==='ddspeed'){S.dd.speed=+t.value;save();ddShow(true);return}
  if(t.id==='keepsel'){onKeep(+t.value);return}
@@ -989,7 +993,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.ch==='r'){l.reason=t.value||null}else{l.dec=t.value;const k=S.tasks.find(y=>y.id===l.tid);if(k&&!k.tpl&&['todo','arch'].includes(k.st)){k.st=t.value==='cancel'?'arch':'todo';if(k.st==='todo')place(k,'top')}}
   save();render()}
  if(t.id==='fi'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.tasks)||!Array.isArray(j.log))throw 0;
-  ask(tr('Wczytanie kopii zastąpi wszystkie obecne dane.'),[[tr('Zastąp dane'),'y']],()=>{delete j.app;S=j;migrate(S);penInit(S);S.reasons=S.reasons||[];save();roll();render();toast(tr('Kopia wczytana'))})}catch(x){toast(tr('To nie jest poprawny plik kopii'))}};r.readAsText(t.files[0])}});
+  ask(tr('Wczytanie kopii zastąpi wszystkie obecne dane.'),[[tr('Zastąp dane'),'y']],()=>{delete j.app;S=j;migrate(S);penInit(S);drawInit(S);S.reasons=S.reasons||[];save();roll();render();toast(tr('Kopia wczytana'))})}catch(x){toast(tr('To nie jest poprawny plik kopii'))}};r.readAsText(t.files[0])}});
 /* --- start i aktualizacje --- */
 if('serviceWorker'in navigator){let rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=1;if(pendingSW)location.reload()}});
  navigator.serviceWorker.register('sw.js').then(r=>{const u=w=>{pendingSW=w;probe()},watch=n=>{if(n)n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)u(n)})};

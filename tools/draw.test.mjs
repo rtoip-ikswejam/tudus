@@ -14,7 +14,7 @@ function load(file) {
   const g = re => src.match(re);
   const agg = g(/\/\* AGG-BEGIN[\s\S]*?\/\* AGG-END \*\//), pz = g(/\/\* PAUSE-BEGIN[\s\S]*?\/\* PAUSE-END \*\//), dr = g(/\/\* DRAW-BEGIN[\s\S]*?\/\* DRAW-END \*\//);
   if (!agg || !pz || !dr) return null;
-  return new Function(agg[0] + pz[0] + dr[0] + '\nreturn{drawPick,drawPlan,drawBlocked,drawDays,drawWk,drawN,drawG,DRAW_SKIP,aAdd,aDt};')();
+  return new Function(agg[0] + pz[0] + dr[0] + '\nreturn{drawPick,drawPlan,drawBlocked,drawDays,drawWk,drawN,drawG,drawInit,DRAW_SKIP,aAdd,aDt};')();
 }
 const mk = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
@@ -105,40 +105,73 @@ console.log('\n=== starsze częściej ===');
   const v = S([T('f', { cr: '2027-01-01' }), T('g', { cr: td })]); let f = 0; const r4 = mk(3); for (let i = 0; i < 2000; i++) if (P.drawPick(v, td, r4).id === 'f') f++;
   ok(f > 800 && f < 1200, 'data utworzenia z przyszłości nie daje przewagi');
 }
-// ---------- bezpiecznik ----------
+// ---------- bezpiecznik zmęczenia (per lista) ----------
 console.log('\n=== bezpiecznik zmęczenia ===');
 {
-  const pr = i => T('p' + i, { st: 'prog', date: td });
-  ok(!P.drawBlocked(S([pr(1), pr(2)])) && P.drawBlocked(S([pr(1), pr(2), pr(3)])), 'domyślnie 3: dwa jednorazowe czekają → losuje; trzy → blokada');
-  ok(!P.drawBlocked(S([pr(1), pr(2), pr(3), pr(4)], { dg: 0 })), 'dg=0: bez limitu');
-  ok(P.drawBlocked(S([pr(1)], { dg: 1 })) && !P.drawBlocked(S([], { dg: 1 })), 'dg=1: jedno czekające blokuje');
-  ok(!P.drawBlocked(S([pr(1), pr(2), pr(3), T('c', { st: 'prog', date: td, tpl: 'x' }), T('d', { st: 'todo' })], { dg: 4 })), 'kopie cykliczne i „Do zrobienia” nie liczą się do limitu');
-  ok(P.drawG({}) === 3 && P.drawG({ dg: 99 }) === 20 && P.drawG({ dg: -4 }) === 0 && P.drawN({}) === 3 && P.drawN({ dn: 99 }) === 7 && P.drawN({ dn: 0 }) === 0, 'wartości domyślne i obcięcie do zakresu');
+  const pr = (i, area = 'a1') => T('p' + i + area, { st: 'prog', date: td, area });
+  const A1 = (extra = {}) => ({ id: 'a1', dy: ALL, ...extra }), A2 = (extra = {}) => ({ id: 'a2', dy: ALL, ...extra });
+  const bl = (tasks, a, s2 = {}) => P.drawBlocked(S(tasks, { areas: [a, A2()], ...s2 }), a);
+  ok(!bl([pr(1), pr(2), pr(3), pr(4)], A1()) && bl([pr(1), pr(2), pr(3), pr(4), pr(5)], A1()), 'domyślnie 5: cztery jednorazowe czekają → losuje; pięć → blokada');
+  ok(!bl([pr(1), pr(2), pr(3), pr(4), pr(5), pr(6)], A1({ dg: 0 })), 'dg=0: bez limitu');
+  ok(bl([pr(1)], A1({ dg: 1 })) && !bl([], A1({ dg: 1 })), 'dg=1: jedno czekające blokuje');
+  ok(!bl([pr(1), pr(2), pr(3), pr(4), pr(1, 'a2'), pr(2, 'a2')], A1()), 'zadania innej listy nie liczą się do bezpiecznika tej listy (4 + 2 u sąsiada, limit 5)');
+  ok(bl([pr(1), pr(2), pr(3), pr(4), pr(5), pr(1, 'a2')], A1()), 'ale własne pięć blokuje');
+  ok(!bl([pr(1), pr(2), pr(3), T('c', { st: 'prog', date: td, tpl: 'x' }), T('d', { st: 'todo' })], A1({ dg: 4 })), 'kopie cykliczne i „Do zrobienia” nie liczą się do limitu');
+  { const tk = [pr(1), pr(2), pr(3), pr(1, 'a2'), pr(2, 'a2'), pr(3, 'a2')], s2 = S(tk, { areas: [A1({ dg: 3 }), A2({ dg: 4 })] });
+    ok(P.drawBlocked(s2, s2.areas[0]) && !P.drawBlocked(s2, s2.areas[1]), 'limity są niezależne: lista z limitem 3 zablokowana, lista z limitem 4 (te same trzy zadania) nie'); }
+  const a = A1();
+  ok(P.drawG(a) === 5 && P.drawG({ dg: 99 }) === 30 && P.drawG({ dg: -4 }) === 0 && P.drawN(a) === 3 && P.drawN({ dn: 99 }) === 7 && P.drawN({ dn: 0 }) === 0 && P.drawN(undefined) === 3, 'wartości domyślne (3 losowania, bezpiecznik 5) i obcięcie do zakresu');
 }
-// ---------- plan tygodnia ----------
+// ---------- plan tygodnia (per lista) ----------
 console.log('\n=== plan tygodnia ===');
 {
   const mon = '2026-07-06', wed = '2026-07-08', fri = '2026-07-10', sat = '2026-07-11', sun = '2026-07-12', nextMon = '2026-07-13';
-  const W5 = [{ id: 'a1', dy: [1, 2, 3, 4, 5] }];
-  const mkS = (dn, areas = W5, extra = {}) => ({ tasks: [], log: [], pauses: [], areas, dn, ...extra });
+  const L5 = (dn, extra = {}) => ({ id: 'a1', dy: [1, 2, 3, 4, 5], dn, ...extra });
+  const mkS = a => ({ tasks: [], log: [], pauses: [], areas: [a] });
+  const plan = (a, td, seed = 1) => P.drawPlan(mkS(a), a, td, mk(seed));
   const gap = d => d.slice(1).map((x, i) => Math.round((P.aDt(x) - P.aDt(d[i])) / 864e5));
   ok(P.drawWk(wed) === mon && P.drawWk(mon) === mon && P.drawWk(sun) === mon && P.drawWk(nextMon) === nextMon, 'początek tygodnia = poniedziałek (także dla niedzieli)');
-  { const s = mkS(3); const p = P.drawPlan(s, mon, mk(1)); ok(p.days.join() === [mon, wed, fri].join(), '3 losowania w tygodniu pon–pt: jedyny układ bez sąsiednich dni to pon, śr, pt', p.days.join()); }
-  { let bad = ''; for (let seed = 1; seed <= 100; seed++) { const s = mkS(2), p = P.drawPlan(s, mon, mk(seed)); if (p.days.length !== 2 || gap(p.days)[0] < 2) bad = 'seed ' + seed + ' ' + p.days.join(); } ok(!bad, '2 losowania: zawsze dwa dni z odstępem co najmniej 2 dni', bad); }
-  { const s = mkS(7), p = P.drawPlan(s, mon, mk(1)); ok(p.days.length === 5, 'dn=7, ale lista tylko pon–pt: najwyżej 5 dni losowania'); }
-  { const s = mkS(3), p = P.drawPlan(s, wed, mk(1)); ok(p.days.join() === [wed, '2026-07-09', fri].join(), 'plan zaczęty w środę: tylko środa–piątek'); }
-  { const s = mkS(3), p = P.drawPlan(s, sat, mk(1)); ok(p.days.length === 0, 'w sobotę przy liście pon–pt: w tym tygodniu nie ma już losowań'); }
-  { const s = mkS(2, [{ id: 'a1', dy: [1, 2, 3, 4, 5] }, { id: 'a2', dy: [6, 0] }]), p = P.drawPlan(s, mon, mk(1)); ok(p.days.length === 2, 'suma dni z wielu list tworzy pulę kandydatów'); }
-  { const s = mkS(1, [{ id: 'a1', dy: [] }]), p = P.drawPlan(s, mon, mk(1)); ok(p.days.length === 0, 'wszystkie listy bez dni: brak losowań'); }
-  { const s = mkS(3), p1 = P.drawPlan(s, mon, mk(1)), p2 = P.drawPlan(s, wed, mk(99)); ok(p1 === p2 && p2.days.join() === [mon, wed, fri].join(), 'plan jest stały w tygodniu (kolejne wywołania go nie zmieniają)'); }
-  { const s = mkS(3); P.drawPlan(s, mon, mk(1)); s.dp.done = 1; s.draw = { d: wed, id: 'x' }; s.dn = 2; const p = P.drawPlan(s, wed, mk(7));
+  ok(plan(L5(3), mon).days.join() === [mon, wed, fri].join(), '3 losowania w tygodniu pon–pt: jedyny układ bez sąsiednich dni to pon, śr, pt');
+  { let bad = ''; for (let seed = 1; seed <= 100; seed++) { const p = plan(L5(2), mon, seed); if (p.days.length !== 2 || gap(p.days)[0] < 2) bad = 'seed ' + seed + ' ' + p.days.join(); } ok(!bad, '2 losowania: zawsze dwa dni z odstępem co najmniej 2 dni', bad); }
+  ok(plan(L5(7), mon).days.length === 5, 'dn=7, ale lista tylko pon–pt: najwyżej 5 dni losowania');
+  ok(plan(L5(3), wed).days.join() === [wed, '2026-07-09', fri].join(), 'plan zaczęty w środę: tylko środa–piątek');
+  ok(plan(L5(3), sat).days.length === 0, 'w sobotę przy liście pon–pt: w tym tygodniu nie ma już losowań');
+  ok(plan({ id: 'a1', dy: [6, 0], dn: 2 }, mon).days.join() === [sat, sun].join(), 'lista tylko na weekend: losowania sobota i niedziela');
+  ok(plan({ id: 'a1', dy: [], dn: 1 }, mon).days.length === 0, 'lista bez dni: brak losowań');
+  ok(plan(L5(0), mon).days.length === 0, 'dn=0: lista nie losuje');
+  ok(plan(L5(undefined), mon).days.length === 3, 'brak ustawienia = domyślnie 3 w tygodniu');
+  { const a = L5(3), s = mkS(a), p1 = P.drawPlan(s, a, mon, mk(1)), p2 = P.drawPlan(s, a, wed, mk(99)); ok(p1 === p2 && p2.days.join() === [mon, wed, fri].join(), 'plan jest stały w tygodniu (kolejne wywołania go nie zmieniają)'); }
+  { const a = L5(3), s = mkS(a); P.drawPlan(s, a, mon, mk(1)); a.dp.done = 1; a.dl = wed; a.dn = 2; const p = P.drawPlan(s, a, wed, mk(7));
     ok(p.done === 1 && p.days.length === 1 && p.days[0] > wed, 'zmiana ustawień w środku tygodnia: zostaje 2−1 losowań, od jutra (dzisiejsze już było)', JSON.stringify(p)); }
-  { const s = mkS(3); P.drawPlan(s, mon, mk(1)); s.dp.done = 2; const p = P.drawPlan(s, nextMon, mk(1)); ok(p.w === nextMon && p.done === 0 && p.days.length === 3, 'nowy tydzień zeruje licznik wykonanych losowań'); }
-  { const s = mkS(3); P.drawPlan(s, mon, mk(1)); s.areas[0].dy = [1, 2, 3]; const p = P.drawPlan(s, mon, mk(2)); ok(p.days.every(d => ['2026-07-06', '2026-07-07', '2026-07-08'].includes(d)) && p.days.length === 3, 'zmiana dni listy przelicza plan'); }
-  { const s = mkS(3); s.dn = undefined; ok(P.drawPlan(s, mon, mk(1)).days.length === 3, 'brak ustawienia = domyślnie 3 w tygodniu'); }
-  { const s = mkS(0), p = P.drawPlan(s, mon, mk(1)); ok(p.days.length === 0, 'dn=0: brak losowań'); }
-  { let bad = ''; for (let seed = 1; seed <= 200 && !bad; seed++) { const k = 1 + seed % 5, s = mkS(k, [{ id: 'a1', dy: [1, 2, 3, 4, 5, 6, 0] }]), p = P.drawPlan(s, mon, mk(seed)); if (p.days.length !== k || new Set(p.days).size !== k || p.days.some(d => d < mon || d > sun)) bad = 'seed ' + seed; } ok(!bad, 'losowe plany: właściwa liczba różnych dni w obrębie tygodnia', bad); }
-  { const s = mkS(3), j = JSON.stringify({ ...s, dp: undefined }); P.drawPlan(s, mon, mk(1)); ok(JSON.stringify({ ...s, dp: undefined }) === j, 'plan zmienia tylko s.dp'); }
+  { const a = L5(3), s = mkS(a); P.drawPlan(s, a, mon, mk(1)); a.dp.done = 2; const p = P.drawPlan(s, a, nextMon, mk(1)); ok(p.w === nextMon && p.done === 0 && p.days.length === 3, 'nowy tydzień zeruje licznik wykonanych losowań'); }
+  { const a = L5(3), s = mkS(a); P.drawPlan(s, a, mon, mk(1)); a.dy = [1, 2, 3]; const p = P.drawPlan(s, a, mon, mk(2)); ok(p.days.length === 3 && p.days.every(d => ['2026-07-06', '2026-07-07', '2026-07-08'].includes(d)), 'zmiana dni listy przelicza plan'); }
+  { // listy niezależne: osobne plany i osobne liczniki
+    const a1 = L5(1), a2 = { id: 'a2', dy: [1, 2, 3, 4, 5, 6, 0], dn: 5 }, s = { tasks: [], log: [], pauses: [], areas: [a1, a2] };
+    P.drawPlan(s, a1, mon, mk(1)); P.drawPlan(s, a2, mon, mk(1)); ok(a1.dp.days.length === 1 && a2.dp.days.length === 5 && a1.dp !== a2.dp, 'każda lista ma własny plan i własną liczbę losowań');
+    a1.dp.done = 1; ok(!a2.dp.done, 'liczniki list są niezależne'); }
+  { let bad = ''; for (let seed = 1; seed <= 200 && !bad; seed++) { const k = 1 + seed % 5, a = { id: 'a1', dy: [1, 2, 3, 4, 5, 6, 0], dn: k }, p = plan(a, mon, seed); if (p.days.length !== k || new Set(p.days).size !== k || p.days.some(d => d < mon || d > sun)) bad = 'seed ' + seed; } ok(!bad, 'losowe plany: właściwa liczba różnych dni w obrębie tygodnia', bad); }
+  { const a = L5(3), s = mkS(a), j = JSON.stringify({ ...s, areas: [{ ...a, dp: undefined }] }); P.drawPlan(s, a, mon, mk(1)); const k = JSON.stringify({ ...s, areas: [{ ...a, dp: undefined }] }); ok(j === k, 'plan zmienia tylko pole dp listy'); }
+}
+// ---------- losowanie per lista ----------
+console.log('\n=== losowanie niezależnie dla każdej listy ===');
+{
+  const s = S([T('p1', { area: 'a1' }), T('p2', { area: 'a1' }), T('z1', { area: 'a2' })]);
+  const only = (id, n = 200) => { const r = mk(6), g = new Set(); for (let i = 0; i < n; i++) { const x = P.drawPick(s, td, r, id); g.add(x ? x.id : null); } return [...g].sort().join(); };
+  ok(only('a1') === 'p1,p2' && only('a2') === 'z1', 'losowanie z listy bierze tylko jej zadania');
+  ok(only('a3') === '', 'lista bez zadań: brak losowania');
+  const all = (() => { const r = mk(6), g = new Set(); for (let i = 0; i < 300; i++) g.add(P.drawPick(s, td, r).id); return [...g].sort().join(); })();
+  ok(all === 'p1,p2,z1', 'bez wskazania listy losuje ze wszystkich (zgodność wsteczna)');
+}
+// ---------- migracja ustawień globalnych (1.28 → per lista) ----------
+console.log('\n=== migracja ===');
+{
+  const s = { areas: [{ id: 'a1' }, { id: 'a2', dn: 1 }], dn: 5, dg: 7, dp: { w: 'x' }, draw: { d: td, id: 'q' } };
+  P.drawInit(s);
+  ok(s.areas[0].dn === 5 && s.areas[0].dg === 7 && s.areas[1].dn === 1 && s.areas[1].dg === 7, 'zmienione globalne ustawienia kopiują się na listy bez własnych (własne zostają)');
+  ok(!('dn' in s) && !('dg' in s) && !('dp' in s) && !('draw' in s), 'stare pola globalne usunięte');
+  const j = JSON.stringify(s); P.drawInit(s); ok(JSON.stringify(s) === j, 'migracja idempotentna');
+  const fresh = { areas: [{ id: 'a1' }] }; P.drawInit(fresh); ok(fresh.areas[0].dn === undefined && P.drawN(fresh.areas[0]) === 3 && P.drawG(fresh.areas[0]) === 5, 'bez zmienionych ustawień: domyślnie 3 losowania i bezpiecznik 5');
+  ok(P.drawInit({}) && true, 'brak list nie przeszkadza');
 }
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

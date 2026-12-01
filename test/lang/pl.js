@@ -502,11 +502,11 @@
 "Wylosowane z „Do zrobienia”": "Wylosowane z „Do zrobienia”",
 "🎲 Wylosowane na dziś z „Do zrobienia”: {t}": "🎲 Wylosowane na dziś z „Do zrobienia”: {t}",
 "Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań": "Bezpiecznik: nie losuj, gdy na „Dzisiaj” czeka już zadań",
-"Dni, w które dana lista bierze udział w losowaniu:": "Dni, w które dana lista bierze udział w losowaniu:",
-"Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.": "Gdy w dniu losowania żadne zadanie jednorazowe nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.",
-"Ile losowań tygodniowo": "Ile losowań tygodniowo",
 "Losowania w tym tygodniu: {d}": "Losowania w tym tygodniu: {d}",
 "Losuj zadania": "Losuj zadania",
 "W tym tygodniu nie ma już losowań.": "W tym tygodniu nie ma już losowań.",
-"bez limitu": "bez limitu"
+"bez limitu": "bez limitu",
+"Gdy w dniu losowania żadne zadanie jednorazowe danej listy nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” tej listy (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Każda lista ma własne tempo, dni tygodnia i bezpiecznik; dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.": "Gdy w dniu losowania żadne zadanie jednorazowe danej listy nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” tej listy (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Każda lista ma własne tempo, dni tygodnia i bezpiecznik; dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.",
+"Losowań tygodniowo": "Losowań tygodniowo",
+"wcale": "wcale"
 };
