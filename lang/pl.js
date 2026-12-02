@@ -508,5 +508,7 @@
 "bez limitu": "bez limitu",
 "Gdy w dniu losowania żadne zadanie jednorazowe danej listy nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” tej listy (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Każda lista ma własne tempo, dni tygodnia i bezpiecznik; dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.": "Gdy w dniu losowania żadne zadanie jednorazowe danej listy nie wpadnie do „Dzisiaj” z terminu, aplikacja losuje jedno z „Do zrobienia” tej listy (bez terminu i bez powodu odłożenia, nieodłożone w ostatnich 3 dniach) i wrzuca je na dziś. Starsze zadania mają większą szansę. Każda lista ma własne tempo, dni tygodnia i bezpiecznik; dni losowania są rozłożone w tygodniu, a w pozostałe masz oddech.",
 "Losowań tygodniowo": "Losowań tygodniowo",
-"wcale": "wcale"
+"wcale": "wcale",
+"Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.": "Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.",
+"Nie losuj tego zadania": "Nie losuj tego zadania"
 };

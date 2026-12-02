@@ -124,7 +124,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.29.0</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.30.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -135,11 +135,11 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.29.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.30.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
-function seedTest(){try{const p=localStorage.getItem(PK);if(!p)return{ok:false,empty:true};localStorage.setItem(TK,p);try{localStorage.setItem(TMK,JSON.stringify({at:Date.now(),bytes:p.length}))}catch(e){}return{ok:true,bytes:p.length}}catch(e){return{ok:false,err:(e&&e.name)||'error'}}}
+function seedTest(){try{const p=localStorage.getItem(PK);if(!p)return{ok:false,empty:true};localStorage.setItem(TK,p);try{localStorage.setItem(TMK,JSON.stringify({at:Date.now(),bytes:p.length}))}catch(e){}/* świeża kopia z produkcji = prawdziwy kalendarz: wirtualne dni (tylko test) wracają do 0 */try{localStorage.removeItem(VDK)}catch(e){}VDAY=0;return{ok:true,bytes:p.length}}catch(e){return{ok:false,err:(e&&e.name)||'error'}}}
 const VDK='kanban-vd-test',SNK='kanban-snap-test';let VDAY=0;if(IS_TEST){try{VDAY=Math.max(0,Math.min(3650,parseInt(localStorage.getItem(VDK)||'0',10)||0))}catch(e){}}
 const nowD=()=>new Date(Date.now()+VDAY*864e5);
 let SEED=null;
@@ -479,7 +479,7 @@ const penGray=(s,td)=>penBenched(s).some(id=>{const t=penTpl(s,id);return t&&!pa
 /* DRAW-BEGIN: losowanie zadań z „Do zrobienia” na „Dzisiaj”, niezależnie dla każdej listy. Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/draw.test.mjs. Wymaga bloków AGG (aKind, aAdd, aDt) i PAUSE (pauseOn).
    Ustawienia listy (area): dn = ile losowań tygodniowo (0–7, domyślnie 3; 0 = lista nie losuje), dy = dni tygodnia (0=nd…6=so, domyślnie pon–pt), dg = bezpiecznik: nie losuj, gdy na „Dzisiaj” tej listy czeka już tyle zadań jednorazowych (0 = bez limitu, domyślnie 5),
    dp = plan tygodnia listy {w:poniedziałek,sig,days:[daty],done}, dl = dzień ostatniego losowania na liście. Globalnie tylko s.dw (0 = losowanie wyłączone).
-   Losuje spośród zadań jednorazowych tej listy w „Do zrobienia” (nie pomysły, nie cykliczne) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, gdy lista nie jest w pauzie.
+   Losuje spośród zadań jednorazowych tej listy w „Do zrobienia” (nie pomysły, nie cykliczne, nie oznaczone „nie losuj”: x.nd) bez terminu, bez powodu odłożenia (czekają na kogoś), nieodłożonych w ostatnich 3 dniach, gdy lista nie jest w pauzie.
    Starsze zadania mają większą wagę (x.cr = dzień, od którego czekają). */
 const DRAW_SKIP=3,DRAW_DN=3,DRAW_DG=5,DRAW_WD=[1,2,3,4,5];
 const drawWk=td=>aAdd(td,-((aDt(td).getDay()+6)%7));
@@ -501,7 +501,7 @@ function drawPlan(s,a,td,rng){const w=drawWk(td),sig=drawSig(a),p=a.dp;if(p&&p.w
 const drawBlocked=(s,a)=>{const g=drawG(a);return g>0&&(s.tasks||[]).filter(t=>t.area===a.id&&t.st==='prog'&&!t.tpl&&t.rep&&t.rep.k==='none').length>=g};
 function drawPick(s,td,rng,areaId){const since=aAdd(td,-DRAW_SKIP),wd=aDt(td).getDay(),rp=t=>(s.log||[]).some(l=>l.tid===t.id&&aKind(l)==='p'&&l.date>=since),
   ar=id=>(s.areas||[]).find(a=>a.id===id);
- const c=(s.tasks||[]).filter(t=>(areaId===undefined||t.area===areaId)&&t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&drawDays(ar(t.area)).includes(wd)&&!rp(t));
+ const c=(s.tasks||[]).filter(t=>(areaId===undefined||t.area===areaId)&&t.st==='todo'&&!t.tpl&&t.rep&&t.rep.k==='none'&&!t.nd&&!t.at&&!t.pw&&!pauseOn(s,t.area,td)&&drawDays(ar(t.area)).includes(wd)&&!rp(t));
  if(!c.length)return null;
  const wt=c.map(t=>t.cr?1+Math.min(8,Math.max(0,Math.floor(Math.round((aDt(td)-aDt(t.cr))/864e5)/7))):1),tot=wt.reduce((a,b)=>a+b,0);
  let x=(rng?rng():Math.random())*tot;for(let i=0;i<c.length;i++){x-=wt[i];if(x<0)return c[i]}return c[c.length-1]}
@@ -756,7 +756,7 @@ const cnt=(o,part,r='done')=>{const a=ds(wstart(o)),b=ds(wend(o,part));let n=S.l
 /* --- widoki --- */
 const nowT=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
 const rt=x=>x.rep.k==='daily'?tr('codziennie'):x.rep.k==='days'?[1,2,3,4,5,6,0].filter(d=>x.rep.days.includes(d)).map(d=>DN(d)).join(', '):'';
-const badge=x=>{const o=x.tpl?(S.tasks.find(q=>q.id===x.tpl)||x):x;return(x.imp?'<b class=st>★</b>':'')+(x.rep.k!=='none'||x.tpl?'<i class=rp>↻'+(rt(o)?' '+rt(o):'')+'</i>':'')+penBadge(x)+(x.pw?'<i class=rp title="'+esc(tr('Powód odłożenia'))+'">↷</i>':'')+(x.dr&&x.st==='prog'?'<i class=rp title="'+esc(tr('Wylosowane z „Do zrobienia”'))+'">🎲</i>':'')};
+const badge=x=>{const o=x.tpl?(S.tasks.find(q=>q.id===x.tpl)||x):x;return(x.imp?'<b class=st>★</b>':'')+(x.rep.k!=='none'||x.tpl?'<i class=rp>↻'+(rt(o)?' '+rt(o):'')+'</i>':'')+penBadge(x)+(x.pw?'<i class=rp title="'+esc(tr('Powód odłożenia'))+'">↷</i>':'')+(x.nd&&x.st==='todo'?'<i class=rp title="'+esc(tr('Nie losuj tego zadania'))+'">⊘</i>':'')+(x.dr&&x.st==='prog'?'<i class=rp title="'+esc(tr('Wylosowane z „Do zrobienia”'))+'">🎲</i>':'')};
 const penBadge=x=>{const e=S.cm&&S.cm[x.tpl||x.id];return e?'<b class=cmk title="'+esc(tr('Zobowiązanie'))+'">!</b>'+(e.n?'<i class=rp>'+['','🟨','🟨🟨','🟥'][Math.min(3,e.n)]+'</i>':''):''};
 const tm=(x,p)=>x.time?`<span class="tm${p&&x.time<nowT()?' late':''}">${x.time}</span>`:'';
 const b=(a,id,t,c='',at)=>`<button class="${c}" ${at} data-a="${a}" data-id="${id}">${t}</button>`;
@@ -866,6 +866,8 @@ function form(x){const n=!x;x=x||{t:'',d:'',time:'',rep:{k:'none',days:[]},imp:f
   <p class=mu style="margin:0">${tr('Ważne zadania wskakują do górnej części listy zadań dziennych.')}</p>
   <div class=fg>${tr('Termin i powtarzanie')}</div>
   <div class=frow><label id=fatl>${tr('Pokaż w Dzisiaj od dnia')}<input id=fat type=date value="${x.at||''}"></label><label>${tr('Godzina')}<input id=fm type=time value="${x.time||''}"></label></div>
+  <label class=ck id=fndl><input type=checkbox id=fnd ${x.nd?'checked':''}>${tr('Nie losuj tego zadania')}</label>
+  <p class=mu id=fndh style="margin:0">${tr('Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.')}</p>
   <label>${tr('Powtarzanie')}<select id=fr><option value=none>${tr('nie powtarza się')}</option><option value=daily>${tr('codziennie')}</option><option value=days>${tr('wybrane dni tygodnia')}</option></select></label><div id=fdays style="margin-top:8px">${[1,2,3,4,5,6,0].map(d=>`<label class=ck><input type=checkbox value=${d} ${(x.rep.days||[]).includes(d)?'checked':''}>${DN(d)}</label>`).join('')}</div>
   <div class=fg>${tr('Liczenie')}</div>
   <label>${tr('Ile razy dziennie (np. 8 szklanek wody; 1 = zwykłe zadanie)')}<input id=fc type=number min=1 max=99 value="${x.cnt||1}"></label>
@@ -878,7 +880,7 @@ function form(x){const n=!x;x=x||{t:'',d:'',time:'',rep:{k:'none',days:[]},imp:f
   <div class=row><button class=sm id=fx>${tr('Anuluj')}</button><button class="sm pri" id=fs>${tr('Zapisz')}</button></div>`);
  $('fr').value=x.rep.k;setTimeout(()=>{const f=$('ft');if(f)f.focus()},60);const lock=!!(x.steps&&x.steps.length),sc=()=>{const m=+$('fc').value>1;if(m){$('fe').checked=false;$('fk').checked=false}$('fe').disabled=m;$('fk').disabled=m||lock};
  const sk=()=>{const on=$('fk').checked;$('fkl').style.display=on&&!x.steps?'':'none';$('fkh').style.display=on&&x.steps?'':'none';$('fc').disabled=on;if(on)$('fc').value=1;sc()};$('fc').oninput=sc;$('fk').onchange=sk;sk();
- const sr=()=>{$('fatl').style.display=$('fr').value==='none'?'':'none'};$('fr').onchange=sr;sr();
+ const sr=()=>{const one=$('fr').value==='none';$('fatl').style.display=one?'':'none';$('fndl').style.display=$('fndh').style.display=one?'':'none'};$('fr').onchange=sr;sr();
  const inst0=!n&&!!x.tpl,cm0=!n&&!x.tpl&&!!S.cm[x.id],cmc=$('fcm'),cmh=$('fch');cmc.checked=cm0;
  const sm=()=>{const rec=$('fr').value!=='none'&&!inst0;$('fcg').style.display=$('fcl').style.display=cmh.style.display=rec?'':'none';if(!rec)return;let msg,dis=false;
   if(cm0){const c=penCanOff(S,x.id);if(!c.ok){dis=true;msg=tr(c.why==='bench'?'Karna ławka trwa. Zobowiązanie wyłączysz po zrobieniu tego zadania.':'Zobowiązanie wyłączysz, gdy licznik porażek wynosi 0, czyli po zrobieniu zadania.')}else msg=tr('Wyłączenie działa od razu.')}
@@ -893,6 +895,7 @@ function form(x){const n=!x;x=x||{t:'',d:'',time:'',rep:{k:'none',days:[]},imp:f
   if(!n&&S.cm[x.id]&&f.rep.k==='none')return toast(tr('To zadanie ma zobowiązanie, więc musi się powtarzać.'),4000);
   if(n){const asIdea=tab==='todo'&&ideas;Object.assign(x,f,{id:uid(),st:asIdea?'idea':'todo'});S.tasks.push(x);place(x,asIdea?'top':'auto');if(tab==='prog'&&!f.at)toDay(x)}else{const oa=x.area,k0=kind(x);if(x.st==='prog'&&!x.tpl&&x.rep.k==='none'&&f.rep.k!=='none'){const tp={...f,id:uid(),st:'todo'};if(f.steps)tp.steps=f.steps.map(q=>({id:uid(),t:q.t,d:0}));S.tasks.push(tp);place(tp,'auto');Object.assign(x,f,{rep:{k:'none',days:[]},tpl:tp.id,at:undefined})}else{Object.assign(x,f);if(x.rep.k!=='none'&&x.steps)x.steps.forEach(q=>q.d=0)}if(x.area!==oa&&x.st==='prog')put(x);if(!x.tpl){if(x.st==='todo'&&(kind(x)!==k0||x.area!==oa))place(x,'auto');else if(x.st==='idea'&&x.area!==oa)place(x,'top')}}
   if($('fpw')){const v=$('fpw').value.trim().slice(0,200);if(v)x.pw=v;else delete x.pw}
+  if($('fnd').checked&&$('fr').value==='none')x.nd=1;else delete x.nd
   if(!inst0&&rk!=='none'){const ct=n?x:(S.tasks.find(q=>q.id===x.tpl)||x),want=cmc.checked,cur=!!S.cm[ct.id];if(want&&!cur)penOn(S,ct,today());else if(!want&&cur)penOff(S,ct.id)}
   sched();$('dlg').close();save();render()}}
 /* --- akcje --- */
