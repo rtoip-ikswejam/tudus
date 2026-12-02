@@ -38,6 +38,8 @@ ok(ids(S([T('a'), T('b'), T('c')])).join() === 'a,b,c', 'losuje spośród wszyst
 // wykluczenia
 ok(ids(S([T('a'), T('i', { st: 'idea' })])).join() === 'a', 'pomysły nie są losowane');
 ok(ids(S([T('a'), T('s', { at: '2026-07-20' })])).join() === 'a', 'zadania z datą w przyszłości nie są losowane');
+ok(ids(S([T('a'), T('n', { nd: 1 })])).join() === 'a', 'zadania oznaczone „nie losuj” (nd) nie są losowane');
+ok(P.drawPick(S([T('n', { nd: 1 }), T('m', { nd: 1 })]), td, mk(1)) === null, 'same oznaczone: brak losowania');
 ok(ids(S([T('a'), T('p', { pw: 'Tadeusz na zwolnieniu' })])).join() === 'a', 'zadania z powodem odłożenia (czekają na kogoś) nie są losowane');
 ok(ids(S([T('a'), T('t', { rep: { k: 'daily', days: [] } }), T('x', { tpl: 't' })])).join() === 'a', 'zadania cykliczne i ich kopie nie są losowane');
 ok(ids(S([T('a'), T('z', { st: 'arch' }), T('d', { st: 'done' }), T('c', { st: 'closed' })])).join() === 'a', 'archiwum, zrobione i zamknięte nie są losowane');

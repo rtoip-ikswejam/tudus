@@ -1461,5 +1461,43 @@ try {
   ok([a, b, c, d].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, b, c, d].flatMap(x => x.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+console.log('\n[N3] Znacznik „nie losuj”: formularz, znaczek, pominięcie w losowaniu');
+try {
+  const mk1 = (extra = {}) => mkState([mkTask({ id: 'zk', t: 'Zakupy jak zabraknie', st: 'todo', ord: 0 }), mkTask({ id: 'in', t: 'Inna sprawa', st: 'todo', ord: 1 })], { last: D(0), ...extra });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mk1() } });
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  a.ev("tab='todo';ideas=false;render();form(S.tasks.find(t=>t.id==='zk'))");
+  ok(!!a.d.getElementById('fnd') && a.d.getElementById('fnd').checked === false && a.ev("document.getElementById('fndl').style.display") === '', 'formularz zadania jednorazowego: pole „Nie losuj tego zadania”, domyślnie odznaczone');
+  ok(/Zakupy|zakupy/.test(dlgText(a)) && /codzienne losowanie/.test(dlgText(a)), 'pole ma wyjaśnienie z przykładem zakupów');
+  a.ev("document.getElementById('fr').value='daily';document.getElementById('fr').dispatchEvent(new Event('change'))");
+  ok(a.ev("document.getElementById('fndl').style.display") === 'none', 'po wybraniu powtarzania pole się chowa (dotyczy tylko jednorazowych)');
+  a.ev("document.getElementById('fr').value='none';document.getElementById('fr').dispatchEvent(new Event('change'))");
+  a.ev("document.getElementById('fnd').checked=true"); a.d.getElementById('fs').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='zk').nd") === 1, 'zapis: zadanie oznaczone');
+  a.ev("tab='todo';open=null;render()");
+  ok(/⊘/.test(mainText(a)) && (mainText(a).match(/⊘/g) || []).length === 1, 'znaczek ⊘ tylko przy oznaczonym zadaniu na liście');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'bez animacji z reguł CSS');
+  a.ev("form(S.tasks.find(t=>t.id==='zk'))"); ok(a.d.getElementById('fnd').checked === true, 'ponowne otwarcie: pole zaznaczone');
+  a.ev("document.getElementById('fnd').checked=false"); a.d.getElementById('fs').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='zk').nd") === undefined && !/⊘/.test((a.ev("tab='todo';render()"), mainText(a))), 'odznaczenie usuwa oznaczenie i znaczek');
+  // zmiana na powtarzalne usuwa nd
+  a.ev("S.tasks.find(t=>t.id==='zk').nd=1;form(S.tasks.find(t=>t.id==='zk'))");
+  a.ev("document.getElementById('fr').value='daily';document.getElementById('fr').dispatchEvent(new Event('change'))"); a.d.getElementById('fs').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='zk').nd") === undefined, 'zadanie zmienione na powtarzalne nie niesie oznaczenia');
+  // nowe zadanie z oznaczeniem
+  a.ev("tab='todo';ideas=false;render();form(null)");
+  if (a.d.getElementById('fnd')) { a.ev("document.getElementById('ft').value='Nowe bez losowania';document.getElementById('fnd').checked=true"); a.d.getElementById('fs').click(); }
+  ok(a.ev("(S.tasks.find(t=>t.t==='Nowe bez losowania')||{}).nd") === 1, 'nowe zadanie można od razu oznaczyć');
+  // losowanie omija oznaczone (lista z samymi oznaczonymi → brak losowania; z mieszanymi → tylko nieoznaczone)
+  const AR = { areas: [{ id: 'a1', name: 'Prywatna', color: '#2a9d8f', dn: 7, dy: [0, 1, 2, 3, 4, 5, 6] }, { id: 'a2', name: 'Zawodowa', color: '#3976be', dn: 7, dy: [0, 1, 2, 3, 4, 5, 6] }] };
+  const only = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ id: 'zk', t: 'Zakupy', st: 'todo', nd: 1 })], { last: D(-1), ...AR }) } });
+  ok(only.ev("S.tasks.filter(t=>t.dr).length") === 0 && only.ev("S.tasks.find(t=>t.id==='zk').st") === 'todo', 'tylko oznaczone zadanie na liście: nie losuje');
+  let bad = 0; for (let i = 0; i < 8; i++) { const m = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ id: 'zk', t: 'Zakupy', st: 'todo', nd: 1, ord: 0 }), mkTask({ id: 'in', t: 'Inna', st: 'todo', ord: 1 })], { last: D(-1), ...AR }) } }); if (m.ev("S.tasks.find(t=>t.id==='zk').st") !== 'todo' || m.ev("S.tasks.find(t=>t.id==='in').st") !== 'prog') bad++; }
+  ok(bad === 0, 'przy mieszanej liście zawsze wybiera nieoznaczone (8 prób)');
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mk1() } });
+  en.ev("tab='todo';ideas=false;render();form(S.tasks.find(t=>t.id==='zk'))"); ok(/Do not draw this task/.test(dlgText(en)), 'interfejs EN');
+  ok([a, only, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, only, en].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);
