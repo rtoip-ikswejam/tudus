@@ -124,7 +124,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 .th-prev{margin-top:10px;padding-top:10px;border-top:1px solid var(--div)}
 .th-prev-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style></head><body data-tab="prog">
-<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.30.0</div></div></div>
+<div id="splash" role="status"><img src="icon-512.png" alt=""><div class="tg">plan, do, done.</div><div class="ld"><div class="spin"></div><div id="spl">Wczytywanie…</div><div class="vr" id="spv">v1.31.0</div></div></div>
 <script>(function(){var l;try{l=localStorage.getItem('kanban-lang')}catch(e){}if(!l)l=/^en/i.test(navigator.language||'')?'en':'pl';document.getElementById('spl').textContent=l==='en'?'Loading…':'Wczytywanie…';setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},4000)})()</script>
 <header><div id="ab"></div><nav class="tabs"><button class="tab" data-a="tab" data-tab="todo">Do zrobienia</button><button class="tab" data-a="tab" data-tab="prog">Dzisiaj</button><button class="tab" data-a="tab" data-tab="done">Zrobione</button><button class="tab" data-a="tab" data-tab="stat">Statystyki</button><span id="test-badge" class="test-pill" style="display:none">TEST</span><button class="gear" data-a="tab" data-tab="set" aria-label="Ustawienia">⚙</button></nav></header>
 <main id="main"></main><div id="bar"></div><div id="mis"></div>
@@ -135,7 +135,7 @@ body[data-tab=diag]{--ac:var(--mu)}
 <script>
 const IS_TEST=!!window.__IS_TEST;
 if(IS_TEST){const tb=document.getElementById('test-badge');if(tb)tb.style.display='inline-flex';}
-const V='1.30.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
+const V='1.31.0',SPLASH_MS=1000,SCHEMA=3,PAL=['#2a9d8f','#da6887','#3976be','#e08a2e','#8565b4','#6b9a2f','#c9a227','#878c9b'],PICK=PAL.concat(['#ffffff','#1f2430']),K=IS_TEST?'kanban-v1-test':'kanban-v1',$=id=>document.getElementById(id);
 /* --- Dane testowe: jednokierunkowa kopia produkcja -> test --- */
 const PK='kanban-v1',TK='kanban-v1-test',TMK='kanban-v1-test-meta';
 const tmeta=()=>{try{return JSON.parse(localStorage.getItem(TMK))}catch(e){return null}};
@@ -352,6 +352,10 @@ function roll(){const td=today();
   penRun(td);
   if(S.last!==td)genRep(false);
  if(S.keep&&S.last!==td){const r=aggTry(S,td,S.keep);if(!r.ok)log('e','compact','auto '+r.err);else if(!r.none){S=r.c;S.cmp={at:Date.now(),ent:r.ent,tasks:r.tasks,saved:r.saved};log('i','compact','auto ent='+r.ent+' tasks='+r.tasks)}}
+ if(S.last!==td){const c=aggCoarseTry(S,td);if(!c.ok)log('e','compact','coarse '+c.err);else if(!c.none){S=c.c;log('i','compact','coarse w='+c.weeks+' saved='+c.saved)}
+  S.tasks.forEach(t=>{if(t.st==='arch'&&!t.ad)t.ad=t.date||td});
+  if(S.ak){const n=aggArchPurge(S,td,S.ak);if(n)log('i','compact','archive -'+n)}
+  const z=aggPzPrune(S,td);if(z)log('i','compact','pauses -'+z)}
  const mv=sched();if(S.last!==td){S.tasks.forEach(t=>{if(t.st==='todo'&&!t.tpl&&!t.cr)t.cr=td});
   if(S.dw!==0){const got=[];S.areas.forEach(a=>{const pl=drawPlan(S,a,td);if(a.dl!==td&&!mv.some(t=>t.area===a.id)&&pl.days.includes(td)&&!drawBlocked(S,a)){const t=drawPick(S,td,null,a.id);if(t){toDay(t);t.dr=td;pl.done=(pl.done|0)+1;a.dl=td;got.push(esc(t.t)+(S.areas.length>1?' · '+esc(a.name):''))}}});
    if(got.length)setTimeout(()=>toast(tr('🎲 Wylosowane na dziś z „Do zrobienia”: {t}',{t:got.join('; ')}),7000),900)}}
@@ -398,6 +402,25 @@ function aggMergeReason(s,id){Object.values(s.wk||{}).forEach(A=>Object.values(A
 const aggCountArea=(s,id)=>Object.values((s.wk||{})[id]||{}).reduce((n,w)=>n+w.d+w.f+w.p,0);
 const aggWeeks=s=>Object.values(s.wk||{}).reduce((n,A)=>n+Object.keys(A).length,0);
 const wkGet=(s,area,w)=>((s.wk||{})[area]||{})[w]||null;
+
+/* Drugie piętro agregacji (od 1.31.0): szczegóły tytułów w tygodniach starszych niż okno Statystyk (najdalej „Rok” = 52 tyg.) zlewają się do sum według przyczyny. Sumy tygodniowe i liczniki przyczyn zostają. */
+const AGG_TITLES=53,AGG_PZ=730;
+function aggTotalsR(s){const o=[];Object.keys(s.wk||{}).sort().forEach(a=>Object.keys(s.wk[a]).sort().forEach(w=>{const x=s.wk[a][w];o.push([a,w,x.d,x.f,x.p,x.ce,x.cl,x.sm||0,x.sn||0,x.sc||0].join('|'));
+ Object.keys(x.r||{}).sort().forEach(rk=>{let p=0,f=0;Object.values(x.r[rk]).forEach(g=>{p+=g.p;f+=g.f});o.push(['r',a,w,rk,p,f].join('|'))})}));return o.join('\n')}
+const aggCoarsePeek=(s,td,weeks)=>{const cut=aMon(td,weeks===undefined?AGG_TITLES:weeks);let n=0;Object.values(s.wk||{}).forEach(A=>Object.keys(A).forEach(w=>{if(w>=cut)return;const R=A[w].r||{};if(Object.keys(R).some(rk=>{const k=Object.keys(R[rk]);return!(k.length===1&&k[0]==='')}))n++}));return n};
+function aggCoarsen(s,td,weeks){const cut=aMon(td,weeks===undefined?AGG_TITLES:weeks);let n=0,w0=0;
+ Object.values(s.wk||{}).forEach(A=>Object.keys(A).forEach(w=>{if(w>=cut)return;const R=A[w].r||{};let ch=false;
+  Object.keys(R).forEach(rk=>{const T=R[rk],ks=Object.keys(T);if(ks.length===1&&ks[0]==='')return;const g={t:'',p:0,f:0,l:''};ks.forEach(k=>{g.p+=T[k].p;g.f+=T[k].f;if(T[k].l>g.l)g.l=T[k].l});R[rk]={'':g};n+=ks.length-1;ch=true});if(ch)w0++}));return{weeks:w0,titles:n}}
+function aggCoarseTry(s,td){if(!aggCoarsePeek(s,td))return{ok:true,none:true,c:s,weeks:0,saved:0};
+ try{const c=JSON.parse(JSON.stringify(s)),r=aggCoarsen(c,td);if(aggTotalsR(s)!==aggTotalsR(c))return{ok:false,err:'verify'};return{ok:true,none:false,c,weeks:r.weeks,titles:r.titles,saved:JSON.stringify(s).length-JSON.stringify(c).length}}
+ catch(e){return{ok:false,err:String(e&&e.message||e).slice(0,80)}}}
+/* Archiwum: zadania zarchiwizowane (ad = dzień archiwizacji) starsze niż N dni. Szablon z kopią w toku zostaje. */
+const aggArchOld=(s,td,days)=>{const lim=aSt(new Date(aDt(td).getTime()-days*864e5)),old=(s.tasks||[]).filter(t=>t.st==='arch'&&t.ad&&t.ad<lim),ids=new Set(old.map(t=>t.id));
+ (s.tasks||[]).forEach(t=>{if(t.tpl&&ids.has(t.tpl)&&t.st==='prog')ids.delete(t.tpl)});return old.filter(t=>ids.has(t.id))};
+function aggArchPurge(s,td,days){const old=aggArchOld(s,td,days);if(!old.length)return 0;const ids=new Set(old.map(t=>t.id)),n0=s.tasks.length;
+ s.tasks=s.tasks.filter(t=>!(ids.has(t.id)||(t.tpl&&ids.has(t.tpl)&&(t.st==='closed'||t.st==='done'))));return n0-s.tasks.length}
+/* Zakończone pauzy starsze niż 2 lata nie wpływają już na żadne okno statystyk. */
+function aggPzPrune(s,td,days){const lim=aSt(new Date(aDt(td).getTime()-(days===undefined?AGG_PZ:days)*864e5)),n=(s.pauses||[]).length;if(!n)return 0;s.pauses=s.pauses.filter(p=>!(p.to&&p.to<lim));return n-s.pauses.length}
 /* AGG-END */
 /* PAUSE-BEGIN: pauza (wakacje, choroba, wyjazd). Czyste funkcje (bez DOM, bez globalnego S), testowane w tools/pause.test.mjs. Wymaga bloku AGG (aDt, aSt) */
 const aAdd=(d,n)=>{const x=aDt(d);x.setDate(x.getDate()+n);return aSt(x)};
@@ -565,10 +588,16 @@ function ddScene(man,dd,td){dd=dd||{};const rng=ddRng(ddHash(td+'s')),seen=dd.se
 function keepBox(){const td=today(),nw=aggWeeks(S),kb=Math.round(lsChars()/1024);
  let h=`<h3>${tr('Porządkowanie danych')}</h3><p class=mu>${tr('Wpisy starsze niż wybrany okres zamieniają się w statystyki tygodniowe (zrobione, porażki, przyczyny), więc wykresy zostają, a baza przestaje rosnąć.')}</p>`
   +`<label style="margin-top:0">${tr('Szczegóły z ostatnich')}<select id=keepsel>${[[0,tr('bez porządkowania')],[2,tr('2 tygodnie')],[3,tr('3 tygodnie')],[4,tr('4 tygodnie')]].map(([v,n])=>`<option value=${v} ${(S.keep||0)===v?'selected':''}>${n}</option>`).join('')}</select></label>`
-  +`<p class=mu>${tr('W bazie: wpisy {l}, zadania {t}, tygodnie w statystykach {w}. Zajęte ok. {kb} KB ({p}% limitu).',{l:S.log.length,t:S.tasks.length,w:nw,kb,p:storagePct()})}</p>`;
+  +`<p class=mu>${tr('W bazie: wpisy {l}, zadania {t}, tygodnie w statystykach {w}. Zajęte ok. {kb} KB ({p}% limitu).',{l:S.log.length,t:S.tasks.length,w:nw,kb,p:storagePct()})}</p>`
+  +`<label style="margin-top:12px">${tr('Archiwum: usuwaj zadania starsze niż')}<select id=archsel>${[[0,tr('bez limitu')],[365,tr('12 miesięcy')],[180,tr('6 miesięcy')]].map(([v,n])=>`<option value=${v} ${(S.ak||0)===v?'selected':''}>${n}</option>`).join('')}</select></label><p class=mu>${tr('W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.',{n:S.tasks.filter(t=>t.st==='arch').length})}</p>`;
  if(S.cmp)h+=`<p class=mu>${tr('Ostatnie porządkowanie: {d}, zagregowano {n} wpisów, usunięto {t} zadań.',{d:dm(ds(new Date(S.cmp.at))),n:S.cmp.ent,t:S.cmp.tasks})}</p>`;
  else if(!S.keep){const e=aggPeek(S,td,3);if(e)h+=`<p class=mu>${tr('Przy 3 tygodniach szczegółów zamieniłbym {n} wpisów na statystyki.',{n:e})}</p>`}
  return h}
+function onArch(v){const td=today();S.tasks.forEach(t=>{if(t.st==='arch'&&!t.ad)t.ad=t.date||td});
+ if(!v){S.ak=0;save();render();toast(tr('Archiwum: bez limitu'));return}
+ const o=aggArchOld(S,td,v).length;if(!o){S.ak=v;save();render();toast(tr('Archiwum: usuwanie starszych niż {m} dni włączone',{m:v}));return}
+ ask(tr('Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?',{n:o,m:v}),[[tr('Usuń i włącz'),'y']],()=>{const n=aggArchPurge(S,td,v);S.ak=v;log('i','compact','archive manual -'+n);save();render();toast(tr('Usunięto z archiwum: {n}',{n}),4000)});
+ $('dlg').addEventListener('close',()=>render(),{once:true})}
 function onKeep(v){const old=S.keep||0,td=today();
  if(!v){S.keep=0;save();render();toast(tr('Porządkowanie wyłączone'));return}
  const r=aggTry(S,td,v);
@@ -959,7 +988,7 @@ pznew:()=>pauseSheet(null),pzedit:(x,el)=>pauseSheet(el.dataset.id),pzend:(x,el)
  mn:x=>{x.n=Math.max(0,(x.n||0)-1);save();render()},
  up:x=>{mv(x,-1);save();render()},dn:x=>{mv(x,1);save();render()},top:x=>{mv(x,-prog(x.area).length);save();render()},
  go:x=>{toDay(x);open=null;save();render();toast(tr('Dodano do Dzisiaj'))},edit:x=>form(x),add:()=>form(null),
- cx:x=>{if(S.cm[x.tpl||x.id])return toast(tr('To zadanie ma zobowiązanie. Najpierw wyłącz je w edycji zadania (da się, gdy nie ma kartek).'),5000);x.from=x.st==='idea'?'idea':undefined;x.st='arch';save();render()},rs:x=>{x.st=x.from==='idea'?'idea':'todo';delete x.from;place(x,'top');save();render()},sort:()=>{sort=!sort;render()},
+ cx:x=>{if(S.cm[x.tpl||x.id])return toast(tr('To zadanie ma zobowiązanie. Najpierw wyłącz je w edycji zadania (da się, gdy nie ma kartek).'),5000);x.from=x.st==='idea'?'idea':undefined;x.st='arch';x.ad=today();save();render()},rs:x=>{x.st=x.from==='idea'?'idea':'todo';delete x.from;place(x,'top');save();render()},sort:()=>{sort=!sort;render()},
  undo:(x,el)=>{const l=S.log.find(y=>y.id===el.dataset.id);if(!l)return;ask(tr('Cofnąć zadanie? Przywróć je do:'),[[tr('Dzisiaj'),'prog'],[tr('Do zrobienia'),'todo']],w=>{
   if(l.c>0)coin(-l.c);if(l.cs&&l.tpl)penUndo(S,l.tpl,l.cs,today());S.log=S.log.filter(y=>y!==l);const t=S.tasks.find(y=>y.id===l.tid);if(t&&t.cnt>1)t.n=t.cnt-1;
   if(t){if(t.tpl){if(w==='prog'){t.st='prog';t.date=today();put(t)}else S.tasks=S.tasks.filter(y=>y!==t)}else{t.st=w;if(w==='prog'){t.date=today();put(t)}else place(t,'top')}}
@@ -990,6 +1019,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='ddon'){S.dd.on=t.checked;if(t.checked)delete S.dd.shown;save();if(t.checked)ddShow(false);return}
  if(t.id==='ddspeed'){S.dd.speed=+t.value;save();ddShow(true);return}
  if(t.id==='keepsel'){onKeep(+t.value);return}
+ if(t.id==='archsel'){onArch(+t.value);return}
  if(t.id==='thsel'){applyTheme(t.value);render();return}
  if(t.id==='lg'){LANG=t.value;try{localStorage.setItem('kanban-lang',LANG)}catch(x){}render();return}
  if(t.dataset.ch){const l=S.log.find(y=>y.id===t.dataset.id);if(!l)return;

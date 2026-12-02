@@ -13,7 +13,7 @@ function load(file) {
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
   const m = src.match(/\/\* AGG-BEGIN[\s\S]*?\/\* AGG-END \*\//);
   if (!m) return null;
-  return new Function(m[0] + '\nreturn{aMon,aggAdd,aggTotals,aggCompact,aggTry,aggPeek,aggFails,aggReasonCounts,aggMergeReason,aggCountArea,aggWeeks,wkGet,aggSpr:typeof aggSpr==="undefined"?undefined:aggSpr,AGG_PEND};')();
+  return new Function(m[0] + '\nreturn{aMon,aggAdd,aggTotals,aggCompact,aggTry,aggPeek,aggFails,aggReasonCounts,aggMergeReason,aggCountArea,aggWeeks,wkGet,aggSpr:typeof aggSpr==="undefined"?undefined:aggSpr,AGG_PEND,aSt:typeof aSt==="undefined"?undefined:aSt,aggTotalsR:typeof aggTotalsR==="undefined"?undefined:aggTotalsR,aggCoarsePeek:typeof aggCoarsePeek==="undefined"?undefined:aggCoarsePeek,aggCoarsen:typeof aggCoarsen==="undefined"?undefined:aggCoarsen,aggCoarseTry:typeof aggCoarseTry==="undefined"?undefined:aggCoarseTry,aggArchOld:typeof aggArchOld==="undefined"?undefined:aggArchOld,aggArchPurge:typeof aggArchPurge==="undefined"?undefined:aggArchPurge,aggPzPrune:typeof aggPzPrune==="undefined"?undefined:aggPzPrune,AGG_TITLES:typeof AGG_TITLES==="undefined"?undefined:AGG_TITLES};')();
 }
 
 // --- generator danych ---
@@ -206,11 +206,88 @@ function suite(label, A) {
   }
 }
 
+
+// ---------- drugie piętro agregacji: zgrubianie tytułów, archiwum, pauzy ----------
+function suiteLeaks(label, A) {
+  console.log(`\n=== ${label}: wycieki (zgrubianie, archiwum, pauzy) ===`);
+  const td = '2026-11-19', mon = d => A.aMon(d);
+  const wkAt = (back, extra = {}) => A.aMon(td, back);
+  const mkWk = () => ({ a1: {}, a2: {} });
+  const add = (S, area, back, rk, title, p, f, l) => { const w = A.aMon(td, back), W = S.wk[area][w] = S.wk[area][w] || { d: 3, f: 1, p: 2, ce: 6, cl: 1, r: {} }; const R = W.r[rk] = W.r[rk] || {}; R[title.toLowerCase()] = { t: title, p, f, l: l || w }; };
+  // a) zgrubianie dotyka tylko tygodni starszych niż próg, sumy bez zmian
+  {
+    const S = { wk: mkWk(), tasks: [], log: [] };
+    add(S, 'a1', 60, 'r1', 'Bieganie', 2, 1, A.aMon(td, 59)); add(S, 'a1', 60, 'r1', 'Czytanie', 1, 0, A.aMon(td, 58)); add(S, 'a1', 60, '_', 'Zakupy', 0, 3);
+    add(S, 'a2', 54, 'r2', 'Raport', 4, 0); add(S, 'a1', 53, 'r1', 'Granica', 1, 1); add(S, 'a1', 52, 'r1', 'Dalej w oknie', 1, 1); add(S, 'a1', 3, 'r1', 'Świeże A', 1, 0); add(S, 'a1', 3, 'r1', 'Świeże B', 2, 1);
+    const before = JSON.parse(JSON.stringify(S)), tot = A.aggTotalsR(S), rc = A.aggReasonCounts(S), sz0 = JSON.stringify(S).length;
+    ok(A.AGG_TITLES === 53 && A.aggCoarsePeek(S, td) === 2, 'peek: dwa stare tygodnie do zgrubienia (lista a1 sprzed 60 tyg. i a2 sprzed 54; granica 53 i 52 nie)', String(A.aggCoarsePeek(S, td)));
+    const r = A.aggCoarsen(S, td);
+    ok(r.weeks === 2 && r.titles === 1 && S.wk.a1[A.aMon(td, 60)].r.r1[''] && Object.keys(S.wk.a1[A.aMon(td, 60)].r.r1).length === 1, 'tygodnie starsze niż 53 tyg. mają jeden wpis na przyczynę (klucz pusty)', JSON.stringify(r));
+    ok(JSON.stringify(S.wk.a1[A.aMon(td, 60)].r.r1['']) === JSON.stringify({ t: '', p: 3, f: 1, l: A.aMon(td, 58) }), 'zgrubiony wpis: sumy p/f i najpóźniejsza data');
+    ok(A.aggTotalsR(S) === tot && JSON.stringify(A.aggReasonCounts(S)) === JSON.stringify(rc), 'sumy tygodniowe i liczniki przyczyn bez zmian');
+    ok(JSON.stringify(S.wk.a1[A.aMon(td, 53)]) === JSON.stringify(before.wk.a1[A.aMon(td, 53)]) && JSON.stringify(S.wk.a1[A.aMon(td, 52)]) === JSON.stringify(before.wk.a1[A.aMon(td, 52)]) && JSON.stringify(S.wk.a1[A.aMon(td, 3)]) === JSON.stringify(before.wk.a1[A.aMon(td, 3)]), 'tydzień na granicy (53) i nowsze nietknięte');
+    const from = A.aMon(td, 51);
+    ok(JSON.stringify(A.aggFails(S, 'a1', from)) === JSON.stringify(A.aggFails(before, 'a1', from)), 'szczegóły widoczne w oknie „Rok” (aggFails) bez zmian');
+    ok(JSON.stringify(S).length < sz0, 'rozmiar spadł');
+    const j = JSON.stringify(S); ok(A.aggCoarsen(S, td).weeks === 0 && JSON.stringify(S) === j && A.aggCoarsePeek(S, td) === 0, 'idempotentne: drugi raz nic nie zmienia, peek = 0');
+  }
+  // b) próba z weryfikacją
+  {
+    const S = { wk: mkWk(), tasks: [], log: [] }; for (let i = 0; i < 20; i++) add(S, 'a1', 60 + i, 'r' + (i % 3), 'T' + i, i % 4, i % 3);
+    const j = JSON.stringify(S), r = A.aggCoarseTry(S, td);
+    ok(r.ok && !r.none && r.weeks === 20 && r.saved > 0 && JSON.stringify(S) === j && r.c !== S, 'aggCoarseTry: kopia zgrubiona, oryginał nietknięty, zysk > 0');
+    ok(A.aggCoarseTry(r.c, td).none === true, 'po zgrubieniu: none');
+    ok(A.aggCoarseTry({ wk: {}, tasks: [] }, td).none === true && A.aggCoarseTry({ tasks: [] }, td).none === true, 'puste statystyki: none, bez błędu');
+  }
+  // c) scalanie przyczyn po zgrubieniu zachowuje sumy
+  {
+    const S = { wk: mkWk(), tasks: [], log: [] }; add(S, 'a1', 70, 'r1', 'Bieganie', 2, 1); add(S, 'a1', 70, 'r2', 'Bieganie', 3, 0); add(S, 'a1', 5, 'r1', 'Nowe', 1, 1);
+    A.aggCoarsen(S, td); const total = Object.values(A.aggReasonCounts(S)).reduce((a, b) => a + b, 0);
+    A.aggMergeReason(S, 'r1'); const rc = A.aggReasonCounts(S);
+    ok(Object.values(rc).reduce((a, b) => a + b, 0) === total - (2 + 1 + 1 + 1) && rc.r1 === undefined && rc.r2 === 3, 'scalenie usuniętej przyczyny działa na zgrubionych tygodniach (przyczyna „_” nie liczy się do statystyk przyczyn)');
+  }
+  // d) zgodność z pełnym potokiem: dane wygenerowane → porządkowanie → zgrubianie
+  {
+    let bad = '';
+    for (let seed = 1; seed <= 12 && !bad; seed++) {
+      const S = gen({ days: 500, seed }); S.wk = S.wk || {}; const a0 = A.aggCompact(S, td, 3);
+      const tot = A.aggTotalsR(S), rc = JSON.stringify(A.aggReasonCounts(S)), n0 = JSON.stringify(S).length, tt = A.aggTotals(S).split('\n').filter(x => !x.startsWith('r|')).join('\n');
+      const r = A.aggCoarseTry(S, td); if (!r.ok) { bad = 'seed ' + seed + ' ' + r.err; break; }
+      if (A.aggTotalsR(r.c) !== tot || JSON.stringify(A.aggReasonCounts(r.c)) !== rc) bad = 'seed ' + seed + ': sumy';
+      if (A.aggTotals(r.c).split('\n').filter(x => !x.startsWith('r|')).join('\n') !== tt) bad = 'seed ' + seed + ': sumy tygodni';
+      if (!r.none && JSON.stringify(r.c).length >= n0) bad = 'seed ' + seed + ': brak zysku';
+    }
+    ok(!bad, '12 wygenerowanych historii (500 dni): zgrubianie nie zmienia żadnej sumy i zmniejsza rozmiar', bad);
+  }
+  // e) archiwum
+  {
+    const old = '2025-01-10', mid = '2026-06-01', fresh = '2026-11-01';
+    const T = (id, st, ad, extra = {}) => ({ id, t: 'z' + id, st, ad, area: 'a1', ...extra });
+    const S = { tasks: [T('o1', 'arch', old), T('o2', 'arch', old), T('m1', 'arch', mid), T('f1', 'arch', fresh), T('noad', 'arch', undefined), T('todo', 'todo', old), T('done', 'done', old)] };
+    ok(A.aggArchOld(S, td, 365).length === 2 && A.aggArchOld(S, td, 180).length === 2 && A.aggArchOld(S, td, 170).length === 3 && A.aggArchOld(S, td, 30).length === 3, 'aggArchOld: tylko zarchiwizowane starsze niż próg, bez daty archiwizacji nie');
+    const n = A.aggArchPurge(S, td, 365); ok(n === 2 && S.tasks.map(t => t.id).join() === 'm1,f1,noad,todo,done', 'purge: usuwa dwa najstarsze, reszta (w tym nie-archiwalne) zostaje');
+    ok(A.aggArchPurge(S, td, 365) === 0, 'drugi raz nic');
+    const lim = A.aggArchOld({ tasks: [T('x', 'arch', '2025-11-19'), T('y', 'arch', '2025-11-18')] }, td, 365).map(t => t.id).join();
+    ok(lim === 'y', 'granica: dokładnie 365 dni temu zostaje, dzień starsze znika', lim);
+    // szablony
+    const S2 = { tasks: [T('tpA', 'arch', old, { rep: { k: 'daily', days: [] } }), T('i1', 'closed', undefined, { tpl: 'tpA' }), T('i2', 'done', undefined, { tpl: 'tpA' }), T('tpB', 'arch', old, { rep: { k: 'daily', days: [] } }), T('j1', 'prog', undefined, { tpl: 'tpB' }), T('j0', 'closed', undefined, { tpl: 'tpB' }), T('other', 'closed', undefined, { tpl: 'tpZ' })] };
+    const n2 = A.aggArchPurge(S2, td, 365); ok(n2 === 3 && S2.tasks.map(t => t.id).sort().join() === 'j0,j1,other,tpB', 'zarchiwizowany szablon znika razem ze zakończonymi kopiami; szablon z kopią w toku zostaje', S2.tasks.map(t => t.id).join());
+  }
+  // f) pauzy
+  {
+    const S = { pauses: [{ id: 'a', from: '2023-01-01', to: '2023-01-10' }, { id: 'b', from: '2024-10-01', to: '2024-10-05' }, { id: 'c', from: '2026-07-01', to: '2026-07-10' }, { id: 'd', from: '2026-11-01', to: '2026-12-31' }] };
+    ok(A.aggPzPrune(S, td) === 2 && S.pauses.map(p => p.id).join() === 'c,d', 'pauzy: usuwa tylko zakończone ponad 2 lata temu (a i b), trwające i świeże zostają');
+    ok(A.aggPzPrune(S, td) === 0 && A.aggPzPrune({}, td) === 0 && A.aggPzPrune({ pauses: [] }, td) === 0, 'idempotentne, puste dane bez błędu');
+    { const S3 = { pauses: [{ id: 'x', from: '2024-11-19', to: '2024-11-20' }, { id: 'e', from: '2024-11-19', to: '2024-11-19' }, { id: 'y', from: '2024-11-18', to: '2024-11-18' }] }; ok(A.aggPzPrune(S3, td) === 1 && S3.pauses.map(p => p.id).join() === 'x,e', 'granica 730 dni: dokładnie 730 dni temu zostaje, dzień wcześniej znika'); }
+  }
+}
+
 const t = load('test/index.html');
 if (!t) { console.log('Brak bloku AGG w test/index.html'); process.exit(1); }
 suite('test/index.html', t);
+if (t.aggCoarsen) suiteLeaks('test/index.html', t); else console.log('\n(brak drugiego piętra agregacji w test/index.html)');
 const r = load('index.html');
-if (r) suite('index.html (produkcja)', r); else console.log('\n(produkcja nie ma jeszcze bloku AGG: pomijam)');
+if (r) { suite('index.html (produkcja)', r); if (r.aggCoarsen) suiteLeaks('index.html (produkcja)', r); } else console.log('\n(produkcja nie ma jeszcze bloku AGG: pomijam)');
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

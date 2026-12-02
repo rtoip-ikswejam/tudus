@@ -510,5 +510,14 @@
 "Losowań tygodniowo": "Draws per week",
 "wcale": "none",
 "Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.": "For tasks you do “when needed” (e.g. shopping when something runs out): the daily draw from “To do” skips them.",
-"Nie losuj tego zadania": "Do not draw this task"
+"Nie losuj tego zadania": "Do not draw this task",
+"12 miesięcy": "12 months",
+"6 miesięcy": "6 months",
+"Archiwum: bez limitu": "Archive: no limit",
+"Archiwum: usuwaj zadania starsze niż": "Archive: delete tasks older than",
+"Archiwum: usuwanie starszych niż {m} dni włączone": "Archive: deleting tasks older than {m} days is on",
+"Usunięto z archiwum: {n}": "Deleted from the archive: {n}",
+"Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?": "Delete {n} archived tasks older than {m} days now and turn on automatic deleting?",
+"Usuń i włącz": "Delete and turn on",
+"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "Tasks in the archive: {n}. Deleting is irreversible, so you turn it on yourself."
 };

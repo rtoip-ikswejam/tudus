@@ -1499,5 +1499,51 @@ try {
   ok([a, only, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, only, en].flatMap(x => x.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+console.log('\n[W1] Wycieki danych: zgrubianie starych szczegółów, archiwum z limitem, stare pauzy');
+try {
+  const wkOf = (w, titles) => { const r = {}; titles.forEach(([k, t, p, f]) => { r[k] = r[k] || {}; r[k][t.toLowerCase()] = { t, p, f, l: w }; }); return { d: 3, f: 1, p: 2, ce: 6, cl: 1, r }; };
+  const weekBack = n => { const base = D(-n * 7), x = new Date(base + 'T12:00:00'); const back = (x.getDay() + 6) % 7; return D(-n * 7 - back); };
+  const wkOld = weekBack(70), wkNew = weekBack(5);
+  const T = (id, st, extra = {}) => mkTask({ id, t: 'Zadanie ' + id, st, ...extra });
+  const st1 = mkState([T('arO', 'arch', { ad: D(-400) }), T('arM', 'arch', { ad: D(-200) }), T('arN', 'arch', { ad: D(-10) }), T('arX', 'arch', { date: D(-500) }), T('inne', 'todo')], {
+    last: D(-1), ak: 0, reasons: [{ id: 'r1', name: 'Zmęczenie' }], wk: { a1: { [wkOld]: wkOf(wkOld, [['r1', 'Bieganie', 2, 1], ['r1', 'Czytanie', 1, 0], ['_', 'Zakupy', 0, 2]]), [wkNew]: wkOf(wkNew, [['r1', 'Bieganie', 1, 0], ['r1', 'Czytanie', 2, 1]]) } },
+    pauses: [{ id: 'sp', from: D(-900), to: D(-890), areas: null }, { id: 'np', from: D(-30), to: D(-20), areas: null }] });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': st1 } });
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  ok(Object.keys(a.ev(`S.wk.a1['${wkOld}'].r.r1`)).join() === '' && a.ev(`S.wk.a1['${wkOld}'].r.r1[''].p`) === 3 && a.ev(`S.wk.a1['${wkOld}'].r._[''].f`) === 2, 'stary tydzień: tytuły zlane do sum według przyczyny');
+  ok(Object.keys(a.ev(`S.wk.a1['${wkNew}'].r.r1`)).length === 2, 'świeży tydzień (w oknie Statystyk) bez zmian');
+  ok(a.ev(`S.wk.a1['${wkOld}'].d`) === 3 && a.ev(`S.wk.a1['${wkOld}'].f`) === 1, 'sumy tygodniowe bez zmian');
+  ok(a.ev("S.pauses.map(p=>p.id).join()") === 'np', 'pauza sprzed dwóch lat usunięta, świeża zostaje');
+  ok(a.ev("S.tasks.find(t=>t.id==='arX').ad") === D(-500) && a.ev("S.tasks.find(t=>t.id==='arN').ad") === D(-10), 'archiwum bez daty archiwizacji dostało datę (z daty zadania), pozostałe bez zmian');
+  ok(a.ev("S.tasks.filter(t=>t.st==='arch').length") === 4, 'limit archiwum wyłączony: nic nie usunięto');
+  // statystyki nadal działają na zgrubionych danych
+  a.ev("tab='stat';per=52;render()"); ok(!/NaN|undefined/.test(mainText(a)) && a.errors.length === 0, 'Statystyki (rok) renderują się po zgrubieniu bez błędów');
+  // ustawienie limitu archiwum
+  a.ev("tab='set';render()");
+  ok(a.d.getElementById('archsel') && /Archiwum: usuwaj zadania starsze niż/.test(mainText(a)) && /W archiwum: 4 zadań/.test(mainText(a)), 'Ustawienia → Dane: pole limitu archiwum z liczbą zadań');
+  a.ev("var s=document.getElementById('archsel');s.value='365';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(dlgOpen(a) && /Usunąć teraz 2 zarchiwizowanych/.test(dlgText(a)) && a.ev('S.ak||0') === 0, 'wybór limitu pyta o usunięcie (2 starsze niż rok), jeszcze nic nie usunięte');
+  a.d.querySelector('#dlg [data-o="x"]').click();
+  ok(a.ev("S.tasks.filter(t=>t.st==='arch').length") === 4 && a.ev('S.ak||0') === 0, 'Anuluj: nic się nie zmienia');
+  a.ev("tab='set';render();var s=document.getElementById('archsel');s.value='365';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(a.ev('S.ak') === 365 && a.ev("S.tasks.filter(t=>t.st==='arch').map(t=>t.id).sort().join()") === 'arM,arN', 'potwierdzenie: usunięte dwa najstarsze, limit włączony');
+  // automat codziennie: po zamknięciu doby (wirtualnej) znikają kolejne, które przekroczyły próg
+  a.ev("S.tasks.find(t=>t.id==='arM').ad=addDays(-365)"); a.ev("tab='set';render()"); a.d.querySelector('[data-a=vdnext]').click(); const ox = a.d.querySelector('#dlg [data-o="1"]'); if (ox) ox.click(); await sleep(300); a.ev("try{document.getElementById('dlg').close()}catch(e){}");
+  ok(a.ev("S.tasks.filter(t=>t.st==='arch').map(t=>t.id).join()") === 'arN', 'automat: następnego dnia zadanie, które przekroczyło 365 dni, znika');
+  // archiwizacja stempluje datę
+  a.ev("tab='todo';ideas=false;render();A.cx(S.tasks.find(t=>t.id==='inne'))");
+  ok(a.ev("S.tasks.find(t=>t.id==='inne').st") === 'arch' && a.ev("S.tasks.find(t=>t.id==='inne').ad") === a.ev('today()'), 'archiwizowanie zapisuje dzień (ad)');
+  // wyłączenie limitu
+  a.ev("tab='set';render();var s=document.getElementById('archsel');s.value='0';s.dispatchEvent(new Event('change',{bubbles:true}))");
+  ok(a.ev('S.ak') === 0, 'wyłączenie limitu archiwum');
+  // EN
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': st1 } }); en.ev("tab='set';render()");
+  ok(/Archive: delete tasks older than/.test(mainText(en)) && /12 months/.test(mainText(en)), 'interfejs EN');
+  // brak drugiego uruchomienia: stan po zgrubieniu jest stabilny (nic do zrobienia)
+  const j = JSON.stringify(a.ev('S.wk')); a.ev('roll()'); ok(JSON.stringify(a.ev('S.wk')) === j, 'ponowne rozliczenie niczego już nie zmienia');
+  ok(a.errors.length === 0 && en.errors.length === 0, 'brak błędów skryptu', a.errors.concat(en.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);
