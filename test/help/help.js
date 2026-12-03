@@ -28,8 +28,8 @@ function css(){if($('help-css'))return;var s=document.createElement('style');s.i
 '#help summary::before{content:"›";color:var(--mu);font-size:20px;line-height:1;transition:transform .15s}'+
 '#help details[open]>summary::before{transform:rotate(90deg)}'+
 '#help .hb{padding:0 14px 12px 14px}#help .hb p,#help .hb ul,#help .hb ol{margin:8px 0}#help .hb ul,#help .hb ol{padding-left:22px}#help .hb li{margin:4px 0}'+
-'#help .hb a{color:var(--ac,var(--fg));text-decoration:underline}'+
-'#help .hr{margin-top:10px;font-size:14px;color:var(--mu)}#help .hr a{margin-right:10px;white-space:nowrap}'+
+'#help .hb a{color:var(--fg);font-weight:600;text-decoration:underline;text-underline-offset:2px}'+
+'#help .hr{margin-top:14px;color:var(--mu);font-size:14px}#help .hr a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid var(--ln);border-radius:var(--r-btn);background:var(--bg);color:var(--fg);text-decoration:none;font-size:15px}#help .hr a::after{content:"›";color:var(--mu);font-size:20px;line-height:1}'+
 '#help .hf{font-size:12px;color:var(--mu);margin-left:auto}'+
 '#help details.hit{border-color:var(--ac,var(--fg));border-width:2px}'+
 '#help .hn{color:var(--mu);text-align:center;margin:32px 12px}';
@@ -39,7 +39,7 @@ function build(){var map=window.HELPMAP||[],last='',h='';
  map.forEach(function(m){var x=txt(m.id);if(!x)return;
   if(m.g!==last){h+='<div class="hg" data-g="'+m.g+'">'+esc(grp(m.g))+'</div>';last=m.g}
   var rel=(m.rel||[]).filter(function(r){return txt(r)}).map(function(r){return '<a href="#'+r+'" data-hl="'+r+'">'+esc(txt(r).t.q)+'</a>'}).join('');
-  h+='<details id="h-'+m.id+'" data-s="'+esc(norm(x.t.q+' '+x.t.t+' '+(x.t.tags||'')))+'"><summary>'+esc(x.t.q)+(x.fb?'<span class="hf">[PL]</span>':'')+'</summary><div class="hb">'+body(x.t.t)+(rel?'<div class="hr">'+esc(ui('related'))+': '+rel+'</div>':'')+'</div></details>'});
+  h+='<details id="h-'+m.id+'" data-s="'+esc(norm(x.t.q+' '+x.t.t+' '+(x.t.tags||'')))+'"><summary>'+esc(x.t.q)+(x.fb?'<span class="hf">[PL]</span>':'')+'</summary><div class="hb">'+body(x.t.t)+(rel?'<div class="hr">'+esc(ui('related'))+rel+'</div>':'')+'</div></details>'});
  h+='<div class="hn" id="hnone" hidden>'+esc(ui('none'))+'</div>';
  $('help').innerHTML=h}
 function filter(q){st.q=q;var n=norm(q).trim(),w=n?n.split(/\s+/):[],shown=0,hits=[];
