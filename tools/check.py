@@ -101,6 +101,49 @@ def check_dir(d):
             if 'doodle/manifest.json' not in sw_t: err(f'{name}: sw.js nie zapisuje w cache doodle/manifest.json')
         except Exception as e: err(f'{name}: doodle/manifest.json: {e}')
 
+    # 4d. pomoc: struktura, teksty PL/EN, kotwice i nazwy z interfejsu
+    if exists(pre + 'help/map.js'):
+        try:
+            hm = rd(pre + 'help/map.js')
+            ids = re.findall(r"\{id:'([a-z0-9_-]+)'", hm)
+            rel = [r for blk in re.findall(r"rel:\[([^\]]*)\]", hm) for r in re.findall(r"'([^']+)'", blk)]
+            hf = ['help/help.js', 'help/map.js', 'help/pl.js', 'help/en.js']
+            miss = [f for f in hf if not exists(pre + f)]
+            if miss: err(f'{name}: brakuje plików pomocy: {miss}')
+            else:
+                good = all(node_check(pre + f, rd(pre + f)) is not False for f in hf)
+                swt = rd(pre + 'sw.js')
+                nosw = [f for f in hf if f not in swt]
+                if nosw: err(f'{name}: sw.js nie zapisuje w cache plików pomocy: {nosw}')
+                if len(ids) != len(set(ids)): err(f'{name}: pomoc: powtórzone id tematów w map.js')
+                langs = {}
+                for l in ('pl', 'en'):
+                    t = rd(pre + f'help/{l}.js')
+                    langs[l] = t
+                    have = set(re.findall(r"^([a-z0-9_-]+):\{q:", t, re.M))
+                    if set(ids) - have: err(f'{name}: pomoc {l}.js nie ma tematów z map.js: {sorted(set(ids) - have)}')
+                    if have - set(ids): warn(f'{name}: pomoc {l}.js ma tematy spoza map.js: {sorted(have - set(ids))}')
+                bad = [r for r in rel if r not in ids]
+                if bad: err(f'{name}: pomoc: powiązania (rel) wskazują nieistniejące tematy: {sorted(set(bad))}')
+                # kotwice w aplikacji i w treści
+                used = set(re.findall(r'data-topic="([a-z0-9_-]+)"', html)) | set(re.findall(r"data-topic=([a-z0-9_-]+)", html))
+                bad = sorted(u for u in used if u not in ids)
+                if bad: err(f'{name}: aplikacja wskazuje nieistniejące tematy pomocy (data-topic): {bad}')
+                for l, t in langs.items():
+                    lk = set(re.findall(r"\[\[([a-z0-9_-]+)", t))
+                    bad = sorted(k for k in lk if k not in ids)
+                    if bad: err(f'{name}: pomoc {l}.js: linki [[...]] do nieistniejących tematów: {bad}')
+                # {{nazwy z interfejsu}} muszą istnieć w lang/pl.js (i mieć EN)
+                if exists(pre + 'lang/pl.js'):
+                    plk = set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*:', rd(pre + 'lang/pl.js'), re.M))
+                    enk = set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*:', rd(pre + 'lang/en.js'), re.M)) if exists(pre + 'lang/en.js') else plk
+                    for l, t in langs.items():
+                        lab = set(re.findall(r"\{\{([^}]+)\}\}", t))
+                        bad = sorted(k for k in lab if k not in plk or k not in enk)
+                        if bad: err(f'{name}: pomoc {l}.js: {{{{nazwy}}}} bez wpisu w lang/pl.js lub en.js: {bad}')
+                if good: ok(f'pomoc: {len(ids)} tematów, PL i EN kompletne, kotwice i nazwy z interfejsu istnieją')
+        except Exception as e: err(f'{name}: kontrola pomocy: {e}')
+
     # 5. izolacja środowiska testowego
     if d == 'test':
         if "K=IS_TEST?'kanban-v1-test':'kanban-v1'" not in html: err('test: klucz danych K nie przełącza się na kanban-v1-test')

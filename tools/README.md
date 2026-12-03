@@ -23,3 +23,5 @@ Ograniczenia: jsdom nie ma service workera ani prawdziwego localStorage z limite
 3. Ręczny przegląd na telefonie, potem `tools/check.py` i `smoke.mjs` na zielono.
 4. Promocja: zawartość `test/` (index.html, sw.js, lang/, themes.js) trafia do katalogu głównego. Pierwsza promocja koniecznie z nowym `sw.js` (stary kasuje cache testu).
 5. Przed pierwszym uruchomieniem nowego schematu danych: kopia zapasowa (Ustawienia → Zapisz kopię).
+
+- `node help.test.mjs`: pomoc (przełącznik ?/←, kotwice, wyszukiwarka, zamykanie przy zmianie karty, EN i fallback).
