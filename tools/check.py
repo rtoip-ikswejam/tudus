@@ -107,7 +107,7 @@ def check_dir(d):
             hm = rd(pre + 'help/map.js')
             ids = re.findall(r"\{id:'([a-z0-9_-]+)'", hm)
             rel = [r for blk in re.findall(r"rel:\[([^\]]*)\]", hm) for r in re.findall(r"'([^']+)'", blk)]
-            hf = ['help/help.js', 'help/map.js', 'help/pl.js', 'help/en.js']
+            hf = ['help/help.js', 'help/map.js', 'help/pl.js', 'help/en.js', 'help/qr.js']
             miss = [f for f in hf if not exists(pre + f)]
             if miss: err(f'{name}: brakuje plików pomocy: {miss}')
             else:
@@ -141,9 +141,21 @@ def check_dir(d):
                         lab = set(re.findall(r"\{\{([^}]+)\}\}", t))
                         bad = sorted(k for k in lab if k not in plk or k not in enk)
                         if bad: err(f'{name}: pomoc {l}.js: {{{{nazwy}}}} bez wpisu w lang/pl.js lub en.js: {bad}')
+                cfgt = re.search(r"HELPCFG=\{([^}]*)\}", hm)
+                if cfgt:
+                    for k in ('repo', 'mail'):
+                        if not re.search(k + r":'[^']+'", cfgt.group(1)): warn(f'{name}: pomoc: HELPCFG.{k} jest puste (uzupełnij w help/map.js przed wydaniem)')
+                for l, t in langs.items():
+                    if ('@qr' in t) and 'qr.js' not in swt: err(f'{name}: pomoc używa @qr, a qr.js nie jest w sw.js')
                 if good: ok(f'pomoc: {len(ids)} tematów, PL i EN kompletne, kotwice i nazwy z interfejsu istnieją')
         except Exception as e: err(f'{name}: kontrola pomocy: {e}')
 
+    if pre == 'test/' or name.startswith('test'):
+        if not exists('LICENSE'): err('brak pliku LICENSE w korzeniu repozytorium')
+        else:
+            lt = rd('LICENSE')
+            if '[WPISZ' in lt: warn('LICENSE: uzupełnij imię lub nick autora w wierszu Copyright')
+        if not exists('THIRD-PARTY.md'): err('brak pliku THIRD-PARTY.md (licencje składników innych autorów)')
     # 5. izolacja środowiska testowego
     if d == 'test':
         if "K=IS_TEST?'kanban-v1-test':'kanban-v1'" not in html: err('test: klucz danych K nie przełącza się na kanban-v1-test')
