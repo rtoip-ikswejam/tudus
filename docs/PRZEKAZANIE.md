@@ -1,4 +1,4 @@
-# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.25.5, test 1.31.0 (losowanie zadania na dziś, powód odłożenia; system kar bez oddechu, stała karta kartek i kary dnia, jedna kara dziennie, wirtualne dni))
+# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.25.5, test 1.32.0 (losowanie zadania na dziś, powód odłożenia; system kar bez oddechu, stała karta kartek i kary dnia, jedna kara dziennie, wirtualne dni))
 
 ## Czym jest
 Prywatna aplikacja do zadań (PWA) na GitHub Pages. Jeden plik `index.html` (cała logika), dane w `localStorage`, bez serwera. Interfejs po polsku, tłumaczenia EN w `lang/*.js` (funkcja `tr('polski tekst')`, każdy nowy tekst musi mieć wpis w `lang/pl.js` i `lang/en.js`; `tools/check.py` pilnuje).
@@ -33,6 +33,9 @@ Blok `DRAW-BEGIN/END` (czyste funkcje: `drawPick`, `drawPlan`, `drawBlocked`, `d
 
 ## Dane: porządkowanie i wycieki (1.31.0)
 Analiza 5-letniej symulacji (intensywne użycie, keep=2): bez łatek ok. 800 KB, po łatkach ok. 390 KB (310 KB z limitem archiwum). Drugie piętro agregacji w bloku AGG: `aggCoarseTry/aggCoarsen` zlewają tytuły w `wk[lista][tydzień].r[przyczyna]` do jednego wpisu `''` w tygodniach starszych niż `AGG_TITLES`=53 tyg. (okno Statystyk sięga 52), z weryfikacją sum (`aggTotalsR`); `aggPzPrune` usuwa pauzy zakończone >730 dni temu; `aggArchPurge` usuwa zarchiwizowane >N dni (`S.ak`: 0/365/180; `ad` = dzień archiwizacji, stemplowany w `cx` i dla starych wpisów z `date`). Wszystko w `roll()` przy pierwszym otwarciu dnia, poza `keep` (działa także przy keep=0). Zostaje przyrost ok. 27 KB/rok (wpisy tydzień×przyczyna). Rozmiar bazy już był pokazywany w Ustawieniach → Dane (`storagePct`, ostrzeżenie w diagnostyce od 80%). Testy: `agg.test.mjs` (sekcja „wycieki”), `smoke.mjs` [W1].
+
+## Kroki: „Wyczyść zakończone” (1.32.0)
+Przycisk `kc` w `stepsHtml` (menu zadania w „Do zrobienia” i „Dzisiaj”): tylko dla zadań jednorazowych (`can`), gdy są i zakończone, i niezakończone kroki, poza trybem zmiany kolejności; pyta o potwierdzenie, usuwa kroki z `d`. W oknie odkładania (`postponeSheet`) opcjonalne pole „Usuń zakończone kroki (n)” (domyślnie odznaczone) → `postpone(x,date,note,clr)`. Nic automatycznego. Testy: `smoke.mjs` [K1].
 
 ## Wirtualne dni i zrzut (tylko `test/`, od 1.25.0)
 Ustawienia (test) → „Wirtualne dni”: **Zamknij dobę** (przesuwa datę o 1 dzień i uruchamia poranne rozliczenie: wygasanie, kartki, strzały, nagrody), **Zapisz zrzut** / **Przywróć zrzut** (jeden zrzut całej bazy testowej + przesunięcie dat, klucz `kanban-snap-test`; przesunięcie w `kanban-vd-test`). Zegar dni to `nowD()`; w produkcji przesunięcie jest zawsze 0. **Odświeżenie danych z produkcji i pierwsze wejście w test (`seedTest`) zerują przesunięcie** (od 1.29.1); zrzut zostaje (niesie własne przesunięcie). Cofnięcie kalendarza bez odświeżenia: tylko „Przywróć zrzut” zrobiony przy przesunięciu 0. Rzeczy na czasie rzeczywistym (sprint, timery) nie przesuwają się.

@@ -519,5 +519,10 @@
 "Usunięto z archiwum: {n}": "Usunięto z archiwum: {n}",
 "Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?": "Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?",
 "Usuń i włącz": "Usuń i włącz",
-"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam."
+"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.",
+"Usunięto zakończone kroki: {n}": "Usunięto zakończone kroki: {n}",
+"Usunąć z listy zakończone kroki: {n}?": "Usunąć z listy zakończone kroki: {n}?",
+"Usuń zakończone kroki ({n})": "Usuń zakończone kroki ({n})",
+"Wyczyść": "Wyczyść",
+"Wyczyść zakończone": "Wyczyść zakończone"
 };

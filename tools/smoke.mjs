@@ -1545,5 +1545,60 @@ try {
   ok(a.errors.length === 0 && en.errors.length === 0, 'brak błędów skryptu', a.errors.concat(en.errors).join(' | '));
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
 
+console.log('\n[K1] „Wyczyść zakończone” dla kroków zadania (listy zakupów)');
+try {
+  const stp = (n, dn) => Array.from({ length: n }, (_, i) => ({ id: 'k' + i + (dn ? 'd' : 'u') + Math.random().toString(36).slice(2, 6), t: (dn ? 'Kupione ' : 'Do kupienia ') + i, d: dn ? 1 : 0 }));
+  const shop = (id, st, extra = {}) => mkTask({ id, t: 'Zakupy ' + id, st, steps: [...stp(3, true), ...stp(2, false)], ...(st === 'prog' ? { date: D(0) } : {}), ...extra });
+  const a = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([shop('z1', 'todo'), shop('z2', 'prog', { ord: 1 }), mkTask({ id: 'bd', t: 'Bez zakończonych', st: 'todo', ord: 2, steps: stp(3, false) }), mkTask({ id: 'wd', t: 'Wszystko zrobione', st: 'todo', ord: 3, steps: stp(3, true) }), mkTask({ id: 'bk', t: 'Bez kroków', st: 'todo', ord: 4 }), mkTask({ id: 'id', t: 'Pomysł z krokami', st: 'idea', steps: [...stp(2, true), ...stp(1, false)] })], { last: D(0) }) } });
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const btn = id => a.d.querySelector(`[data-a=kc][data-id="${id}"]`);
+  a.ev("tab='todo';ideas=false;open='z1';render()");
+  ok(!!btn('z1') && /Wyczyść zakończone \(3\)/.test(btn('z1').textContent), 'Do zrobienia: po rozwinięciu przycisk „Wyczyść zakończone (3)”');
+  ok(animRules(a, a.d.getElementById('main')).length === 0, 'bez animacji z reguł CSS');
+  btn('z1').click();
+  ok(dlgOpen(a) && /zakończone kroki: 3/.test(dlgText(a)) && a.ev("S.tasks.find(t=>t.id==='z1').steps.length") === 5, 'pyta o potwierdzenie, jeszcze nic nie usunięte');
+  a.d.querySelector('#dlg [data-o="x"]').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').steps.length") === 5, 'Anuluj: kroki bez zmian');
+  btn('z1').click(); a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').steps.length") === 2 && a.ev("S.tasks.find(t=>t.id==='z1').steps.every(q=>!q.d)") === true, 'potwierdzenie: zostają tylko niekupione (2), kolejność zachowana');
+  ok(a.ev("S.tasks.find(t=>t.id==='z1').steps.map(q=>q.t).join()") === 'Do kupienia 0,Do kupienia 1' && /Usunięto zakończone kroki: 3/.test(toastText(a)), 'zachowane właściwe kroki, komunikat o usunięciu');
+  ok(!btn('z1'), 'po wyczyszczeniu przycisk znika (nie ma już zakończonych)');
+  // „Dzisiaj”
+  a.ev("tab='prog';open='z2';render()");
+  ok(!!btn('z2'), 'Dzisiaj: ten sam przycisk w rozwiniętym menu');
+  btn('z2').click(); a.d.querySelector('#dlg [data-o="0"]').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z2').steps.length") === 2 && a.ev("S.tasks.find(t=>t.id==='z2').st") === 'prog', 'Dzisiaj: wyczyszczono, zadanie nadal na liście');
+  // brak przycisku tam, gdzie nie ma sensu
+  a.ev("tab='todo';ideas=false;open='bd';render()"); ok(!btn('bd'), 'brak przycisku, gdy nie ma zakończonych kroków');
+  a.ev("open='wd';render()"); ok(!btn('wd'), 'brak przycisku, gdy wszystkie kroki zakończone (wtedy zadanie się „Zrobione”)');
+  a.ev("open='bk';render()"); ok(!btn('bk'), 'brak przycisku bez kroków');
+  a.ev("ideas=true;open='id';render()"); ok(!btn('id'), 'pomysł: brak przycisku (kroków się nie zaznacza)'); a.ev("ideas=false");
+  // tryb porządkowania kolejności chowa przycisk
+  a.ev("S.tasks.find(t=>t.id==='z1').steps.push({id:'knew',t:'Nowy',d:1});tab='todo';open='z1';stsort='z1';render()");
+  ok(!btn('z1'), 'w trybie zmiany kolejności przycisku nie ma'); a.ev("stsort=null;render()"); ok(!!btn('z1'), 'po wyjściu z trybu wraca');
+  // dziennik i monety nietknięte
+  ok(a.ev("S.log.length") === 0 && a.ev('S.coins') === 0 || a.ev('S.log.length') === 0, 'czyszczenie nie zapisuje nic w dzienniku');
+  // okno odkładania: opcjonalne czyszczenie
+  a.ev("tab='prog';open=null;render();S.tasks.find(t=>t.id==='z2').steps.push({id:'kx',t:'Kupione ogony',d:1});A.no(S.tasks.find(t=>t.id==='z2'))");
+  ok(!!a.d.getElementById('pcs') && a.d.getElementById('pcs').checked === false && /Usuń zakończone kroki \(1\)/.test(dlgText(a)), 'okno odkładania: pole „Usuń zakończone kroki (1)”, domyślnie odznaczone');
+  a.d.getElementById('pn0').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z2').steps.length") === 3 && a.ev("S.tasks.find(t=>t.id==='z2').st") === 'todo', 'odłożone bez zaznaczenia: kroki zostają');
+  a.ev("S.tasks.find(t=>t.id==='z2').st='prog';S.tasks.find(t=>t.id==='z2').date=today();tab='prog';render();A.no(S.tasks.find(t=>t.id==='z2'))");
+  a.ev("document.getElementById('pcs').checked=true"); a.d.getElementById('pq0').click();
+  ok(a.ev("S.tasks.find(t=>t.id==='z2').steps.length") === 2 && a.ev("S.tasks.find(t=>t.id==='z2').steps.every(q=>!q.d)") && a.ev("S.tasks.find(t=>t.id==='z2').at") === D(1), 'odłożone z zaznaczeniem: zakończone usunięte, termin ustawiony');
+  a.ev("S.tasks.find(t=>t.id==='bd').st='prog';S.tasks.find(t=>t.id==='bd').date=today();tab='prog';render();A.no(S.tasks.find(t=>t.id==='bd'))");
+  ok(!a.d.getElementById('pcs'), 'okno odkładania: bez pola, gdy brak zakończonych kroków');
+  a.ev("document.getElementById('dlg').close()");
+  a.ev("S.tasks.find(t=>t.id==='wd').st='prog';S.tasks.find(t=>t.id==='wd').date=today();render();A.no(S.tasks.find(t=>t.id==='wd'))");
+  ok(!a.d.getElementById('pcs'), 'okno odkładania: bez pola, gdy wszystkie kroki zakończone');
+  a.ev("document.getElementById('dlg').close()");
+  // kopia zadania cyklicznego: kroków się nie zaznacza, przycisku nie ma
+  const c = await boot('test', { ls: { 'kanban-lang': 'pl', 'kanban-v1': mkState([mkTask({ id: 'ci', t: 'Cykl z krokami', tpl: 'tx', st: 'prog', date: D(0), rep: { k: 'daily', days: [] }, steps: [...stp(2, true), ...stp(1, false)] })], { last: D(0) }) } });
+  c.ev("tab='prog';open='ci';render()"); ok(!c.d.querySelector('[data-a=kc]'), 'kopia zadania cyklicznego: brak przycisku');
+  const en = await boot('test', { ls: { 'kanban-lang': 'en', 'kanban-v1': mkState([shop('z1', 'todo')], { last: D(0) }) } });
+  en.ev("tab='todo';ideas=false;open='z1';render()"); ok(/Clear completed \(3\)/.test(en.d.getElementById('main').textContent), 'interfejs EN');
+  ok([a, c, en].every(x => x.errors.length === 0), 'brak błędów skryptu', [a, c, en].flatMap(x => x.errors).join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

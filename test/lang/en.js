@@ -519,5 +519,10 @@
 "Usunięto z archiwum: {n}": "Deleted from the archive: {n}",
 "Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?": "Delete {n} archived tasks older than {m} days now and turn on automatic deleting?",
 "Usuń i włącz": "Delete and turn on",
-"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "Tasks in the archive: {n}. Deleting is irreversible, so you turn it on yourself."
+"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "Tasks in the archive: {n}. Deleting is irreversible, so you turn it on yourself.",
+"Usunięto zakończone kroki: {n}": "Completed steps removed: {n}",
+"Usunąć z listy zakończone kroki: {n}?": "Remove the completed steps from the list: {n}?",
+"Usuń zakończone kroki ({n})": "Remove completed steps ({n})",
+"Wyczyść": "Clear",
+"Wyczyść zakończone": "Clear completed"
 };
