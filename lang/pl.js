@@ -510,5 +510,19 @@
 "Losowań tygodniowo": "Losowań tygodniowo",
 "wcale": "wcale",
 "Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.": "Dla zadań, które robisz „jak trzeba” (np. zakupy, gdy czegoś zabraknie): codzienne losowanie z „Do zrobienia” je pomija.",
-"Nie losuj tego zadania": "Nie losuj tego zadania"
+"Nie losuj tego zadania": "Nie losuj tego zadania",
+"12 miesięcy": "12 miesięcy",
+"6 miesięcy": "6 miesięcy",
+"Archiwum: bez limitu": "Archiwum: bez limitu",
+"Archiwum: usuwaj zadania starsze niż": "Archiwum: usuwaj zadania starsze niż",
+"Archiwum: usuwanie starszych niż {m} dni włączone": "Archiwum: usuwanie starszych niż {m} dni włączone",
+"Usunięto z archiwum: {n}": "Usunięto z archiwum: {n}",
+"Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?": "Usunąć teraz {n} zarchiwizowanych zadań starszych niż {m} dni i włączyć automatyczne usuwanie?",
+"Usuń i włącz": "Usuń i włącz",
+"W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.": "W archiwum: {n} zadań. Usunięcie jest nieodwracalne, dlatego włączasz je sam.",
+"Usunięto zakończone kroki: {n}": "Usunięto zakończone kroki: {n}",
+"Usunąć z listy zakończone kroki: {n}?": "Usunąć z listy zakończone kroki: {n}?",
+"Usuń zakończone kroki ({n})": "Usuń zakończone kroki ({n})",
+"Wyczyść": "Wyczyść",
+"Wyczyść zakończone": "Wyczyść zakończone"
 };
