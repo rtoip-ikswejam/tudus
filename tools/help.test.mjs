@@ -89,7 +89,7 @@ try {
   w.eval("helpGo('kopia')"); await tick();
   ok(d.getElementById('h-kopia').open && !d.getElementById('h-kary').classList.contains('hit'), 'przeskok do innego tematu przy otwartej pomocy');
   ok(d.body.classList.contains('help-on'), 'pomoc pozostała otwarta po przeskoku');
-  const rel = d.querySelector('#h-zobowiazanie .hsee a[data-hl="kartki"]');
+  const rel = d.querySelector('#h-lawka .hsee a[data-hl="kartki"]');
   ok(!!rel, '„Zobacz też” zawiera chip do kartek');
   rel.click(); await tick();
   ok(d.getElementById('h-kartki').open, 'klik w powiązany temat rozwija go');
@@ -171,7 +171,7 @@ try {
   ok(d.getElementById('hpt').textContent === `Przeczytano 0 z ${total}`, 'licznik na górze: 0 przeczytanych', d.getElementById('hpt').textContent);
   ok(/Kontynuuj: Czym jest Tuduś/.test(d.querySelector('.hcont').textContent), 'przycisk „Kontynuuj” wskazuje pierwszy temat ścieżki');
   ok(d.querySelector('#h-zapisz .hstep').textContent === 'Krok 3 z 10', 'temat ścieżki pokazuje „Krok 3 z 10”');
-  ok(!d.querySelector('#h-kary .hstep'), 'temat spoza ścieżki nie ma numeru kroku');
+  ok(!d.querySelector('#h-prywatnosc .hstep') && !d.querySelector('#h-lawka .hstep'), 'tematy spoza ścieżek (prywatność, ławka) nie mają numeru kroku');
   ok(!!d.querySelector('#h-czym .hnext') && !d.querySelector('#h-kopia .hnext'), 'przycisk „Dalej” jest w ścieżce, a na jej końcu go nie ma');
   ok(d.querySelector('#h-czym .hnext').textContent.startsWith('Dalej: Instalacja'), 'etykieta „Dalej: <następny temat>”');
   ok(!d.querySelector('#h-zamknij .hsee a.hchip[data-hl="monety"]') && !!d.querySelector('#h-zamknij .hsee a.hchip'), '„Zobacz też” nie prowadzi do innego kroku ścieżki');
@@ -249,6 +249,53 @@ try {
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
   const b = await boot('en'); b.d.getElementById('hq').click(); await sleep(900);
   ok(b.d.querySelector('#h-sprint summary .ht').textContent === 'Sprint: a countdown' && /Another sprint/.test(b.d.getElementById('h-sprint').textContent), 'wersja angielska grupy (tytuł i nazwy z interfejsu: Another sprint)');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H8] Trzecia ścieżka: Przegląd i motywacja');
+try {
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const ids3 = ['przyczyny', 'zrobione', 'statystyki', 'bilans', 'doodle', 'pauza'];
+  ok(ids3.every(id => !!d.getElementById('h-' + id)), 'wszystkie 6 tematów grupy „Przegląd i motywacja” jest na liście');
+  ok(d.querySelector('#h-przyczyny .hstep').textContent === 'Krok 1 z 6' && d.querySelector('#h-pauza .hstep').textContent === 'Krok 6 z 6' && !d.querySelector('#h-pauza .hnext'), 'trzecia ścieżka liczy 1 z 6 … 6 z 6, a pauza jest jej końcem');
+  ok(d.querySelector('.hg[data-g="przeglad"] span').textContent === 'Przegląd i motywacja' && d.querySelector('.hg[data-g="przeglad"] .hgc').textContent === '0/6', 'grupa ma tytuł i licznik 0/6');
+  const T = id => d.getElementById('h-' + id).textContent;
+  ok(/Bez przyczyny \(uzupełnię później\)/.test(T('przyczyny')) && /Lista przyczyn/.test(T('przyczyny')) && /Listy i przyczyny/.test(T('przyczyny')), 'przyczyny: nazwy z okna porażki i z Ustawień');
+  ok(/4 tygodnie/.test(T('statystyki')) && /13 tygodni/.test(T('statystyki')) && /Często odkładane/.test(T('statystyki')), 'statystyki: okresy i lista „Często odkładane”');
+  ok(/Bilans list/.test(T('bilans')) && /Zobacz doodle dnia/.test(T('doodle')) && /Wygląd i język/.test(T('doodle')), 'bilans i doodle używają nazw z interfejsu');
+  ok(/Zaplanuj pauzę/.test(T('pauza')) && /Zakończ teraz/.test(T('pauza')) && /Listy objęte pauzą/.test(T('pauza')) && /wszystkie listy/.test(T('pauza')), 'pauza: nazwy z ekranu pauzy');
+  ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona');
+  ok(!d.querySelector('#h-pauza .hsee a.hchip[data-hl="statystyki"]') && ['lawka', 'losowanie'].every(id => !!d.querySelector(`#h-pauza .hsee a.hchip[data-hl="${id}"]`)), '„Zobacz też” z pauzy prowadzi do tematów spoza ścieżki (ławka, losowanie)');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const map = w.HELPMAP, firsts = map.filter(m => m.start).map(m => m.id);
+  const seedTwo = []; for (const st0 of map.filter(m => m.start).slice(0, 2)) { let c = st0; while (c) { seedTwo.push(c.id); c = map.find(m => m.id === c.next); } }
+  const b = await boot('pl', { seed: seedTwo }); b.d.getElementById('hq').click(); await sleep(900);
+  ok(/Kontynuuj: Przyczyny porażek/.test(b.d.querySelector('.hcont').textContent), 'po dwóch przeczytanych ścieżkach „Kontynuuj” prowadzi do trzeciej');
+  const c = await boot('en'); c.d.getElementById('hq').click(); await sleep(900);
+  ok(c.d.querySelector('#h-pauza summary .ht').textContent === 'Pause: holiday, illness, a trip' && /End now/.test(c.d.getElementById('h-pauza').textContent) && /Failure reasons/.test(c.d.getElementById('h-przyczyny').textContent), 'wersja angielska grupy (nazwy z interfejsu: End now, Failure reasons)');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H9] Czwarta ścieżka: Losowanie i kary');
+try {
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const ids4 = ['losuj', 'karyintro', 'zobowiazanie', 'kartki', 'kary'];
+  ok(ids4.every(id => !!d.getElementById('h-' + id)) && !!d.getElementById('h-lawka'), 'lekcje losowania i kar oraz temat o ławce są na liście');
+  ok(d.querySelector('#h-losuj .hstep').textContent === 'Krok 1 z 5' && d.querySelector('#h-kary .hstep').textContent === 'Krok 5 z 5' && !d.querySelector('#h-kary .hnext'), 'czwarta ścieżka liczy 1 z 5 … 5 z 5, a „Karna ławka i kary” jest jej końcem');
+  ok(d.querySelector('#h-zobowiazanie .hnext').textContent.startsWith('Dalej: Żółte i czerwone kartki') && d.querySelector('#h-kartki .hnext').textContent.startsWith('Dalej: Karna ławka i kary'), 'przyciski „Dalej” łączą zobowiązanie, kartki i kary w kolejności');
+  ok(!d.querySelector('#h-lawka .hnext') && !!d.querySelector('#h-lawka .hsee a.hchip[data-hl="kary"]'), 'temat „Jestem na karnej ławce” stoi poza ścieżką i linkuje do kar');
+  ok(d.querySelector('.hg[data-g="kary"] span').textContent === 'Losowanie i kary' && d.querySelector('.hg[data-g="kary"] .hgc').textContent === '0/6', 'grupa „Losowanie i kary” ma licznik 0/6');
+  ok(d.querySelector('#h-losowanie summary .ht').textContent === 'Losowanie: wszystkie zasady' && !!d.querySelector('#h-losuj .hsee a.hchip[data-hl="losowanie"]'), 'lekcja o losowaniu linkuje do pełnych zasad');
+  const T = id => d.getElementById('h-' + id).textContent;
+  ok(/Losowań tygodniowo/.test(T('losuj')) && /Nie losuj tego zadania/.test(T('losuj')) && /Karna ławka/.test(T('karyintro')), 'lekcje używają nazw z interfejsu (Losowań tygodniowo, Nie losuj tego zadania, Karna ławka)');
+  ok(/nie są bolesne ani szkodliwe/.test(T('karyintro')) && /nie włączaj zobowiązania/.test(T('karyintro')), 'wstęp do kar zawiera ostrzeżenie o doborze kar i informację, że to opcja');
+  ok(!!d.querySelector('#h-powtarzanie a[data-hl="karyintro"]'), 'lekcja o powtarzaniu linkuje do wstępu o zobowiązaniach');
+  ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const c = await boot('en'); c.d.getElementById('hq').click(); await sleep(900);
+  ok(c.d.querySelector('#h-losuj summary .ht').textContent === 'Drawing: Tuduś picks for you' && /Penalty box/.test(c.d.getElementById('h-karyintro').textContent) && c.d.querySelector('.hg[data-g="kary"] span').textContent === 'Draws and penalties', 'wersja angielska grupy (tytuły, Penalty box)');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
