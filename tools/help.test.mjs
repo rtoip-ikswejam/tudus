@@ -20,7 +20,7 @@ class Loader extends ResourceLoader {
   }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function boot(lang, { hide = [], cfg = null } = {}) {
+async function boot(lang, { hide = [], cfg = null, seed = null } = {}) {
   const errors = [], vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e.message || e)));
   const html = fs.readFileSync(path.join(ROOT, DIR, 'index.html'), 'utf8');
@@ -34,6 +34,7 @@ async function boot(lang, { hide = [], cfg = null } = {}) {
     })(), pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       w.localStorage.setItem('kanban-lang', lang);
+      if (seed) w.localStorage.setItem(DIR === '.' ? 'kanban-help' : 'kanban-help-test', JSON.stringify(seed));
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
       w.scrollTo = () => {}; w.scrollBy = () => {};
       w.Element.prototype.scrollIntoView = function () {};
@@ -88,8 +89,8 @@ try {
   w.eval("helpGo('kopia')"); await tick();
   ok(d.getElementById('h-kopia').open && !d.getElementById('h-kary').classList.contains('hit'), 'przeskok do innego tematu przy otwartej pomocy');
   ok(d.body.classList.contains('help-on'), 'pomoc pozostała otwarta po przeskoku');
-  const rel = d.querySelector('#h-zobowiazanie .hr a[data-hl="kartki"]');
-  ok(!!rel, 'lista „Powiązane” zawiera link do kartek');
+  const rel = d.querySelector('#h-zobowiazanie .hsee a[data-hl="kartki"]');
+  ok(!!rel, '„Zobacz też” zawiera chip do kartek');
   rel.click(); await tick();
   ok(d.getElementById('h-kartki').open, 'klik w powiązany temat rozwija go');
   const s = d.getElementById('hsq');
@@ -157,6 +158,97 @@ try {
   const kt2 = b.d.getElementById('h-kontakt').textContent;
   ok(!/mailto|e-mailem/.test(b.d.getElementById('h-kontakt').innerHTML + kt2), 'bez adresu e-mail wiersz z mailem znika');
   ok(!!b.d.querySelector('#h-instalacja .hqr svg'), 'bez konfiguracji QR używa adresu bieżącej kopii');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H6] Ścieżka nauki, Dalej, Zobacz też, Wróć do, przeczytane');
+try {
+  const KEY = DIR === '.' ? 'kanban-help' : 'kanban-help-test';
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const map = w.HELPMAP, total = map.length;
+  const appKey = DIR === '.' ? 'kanban-v1' : 'kanban-v1-test', appBefore = w.localStorage.getItem(appKey);
+  ok(d.getElementById('hpt').textContent === `Przeczytano 0 z ${total}`, 'licznik na górze: 0 przeczytanych', d.getElementById('hpt').textContent);
+  ok(/Kontynuuj: Czym jest Tuduś/.test(d.querySelector('.hcont').textContent), 'przycisk „Kontynuuj” wskazuje pierwszy temat ścieżki');
+  ok(d.querySelector('#h-zapisz .hstep').textContent === 'Krok 3 z 10', 'temat ścieżki pokazuje „Krok 3 z 10”');
+  ok(!d.querySelector('#h-kary .hstep'), 'temat spoza ścieżki nie ma numeru kroku');
+  ok(!!d.querySelector('#h-czym .hnext') && !d.querySelector('#h-kopia .hnext'), 'przycisk „Dalej” jest w ścieżce, a na jej końcu go nie ma');
+  ok(d.querySelector('#h-czym .hnext').textContent.startsWith('Dalej: Instalacja'), 'etykieta „Dalej: <następny temat>”');
+  ok(!d.querySelector('#h-zamknij .hsee a.hchip[data-hl="monety"]') && !!d.querySelector('#h-zamknij .hsee a.hchip'), '„Zobacz też” nie prowadzi do innego kroku ścieżki');
+  ok(!!d.querySelector('.hg[data-g="start"] .hgc') && d.querySelector('.hg[data-g="start"] .hgc').textContent === '0/10', 'licznik grupy: 0/10');
+  // Dalej
+  d.getElementById('h-czym').open = true;
+  d.querySelector('#h-czym .hnext').click(); await tick();
+  ok(d.getElementById('h-czym').classList.contains('read'), 'Dalej oznacza bieżący temat jako przeczytany');
+  ok(d.getElementById('h-czym').open === false && d.getElementById('h-instalacja').open === true, 'Dalej zwija bieżący i otwiera następny temat');
+  ok(JSON.parse(w.localStorage.getItem(KEY) || '[]').includes('czym'), 'przeczytane zapisane w osobnym kluczu ' + KEY);
+  ok(/Kontynuuj: Instalacja/.test(d.querySelector('.hcont').textContent), '„Kontynuuj” przesunęło się na kolejny nieprzeczytany');
+  ok(d.getElementById('hpt').textContent === `Przeczytano 1 z ${total}`, 'licznik: 1 przeczytany');
+  ok(!!d.querySelector('#h-czym .hsr') && d.querySelector('#h-czym .hsr').textContent.includes('przeczytane'), 'czytniki ekranu dostają tekst „przeczytane”, nie tylko ✓');
+  ok(w.localStorage.getItem(appKey) === appBefore && !w.localStorage.getItem('kanban-v1' + (DIR === '.' ? '-test' : '')), 'oznaczanie przeczytanych nie zmienia danych aplikacji ani klucza drugiego środowiska');
+  // ręczne oznaczanie
+  const mk = d.querySelector('#h-zapisz .hmark');
+  mk.click(); await tick();
+  ok(d.getElementById('h-zapisz').classList.contains('read') && /nieprzeczytane/.test(d.querySelector('#h-zapisz .hmark').textContent), 'ręczne „Oznacz jako przeczytane” działa i zmienia etykietę');
+  d.querySelector('#h-zapisz .hmark').click(); await tick();
+  ok(!d.getElementById('h-zapisz').classList.contains('read'), 'ponowne dotknięcie cofa oznaczenie');
+  // chip + Wróć do
+  w.eval("helpGo('zamknij')"); await tick();
+  d.querySelector('#h-zamknij .hsee a.hchip').click(); await tick();
+  const tgt = d.querySelector('#h-dzis .hback');
+  ok(!tgt.hidden && /Wróć do: Zamknij zadanie/.test(tgt.textContent), 'po skoku z chipa temat pokazuje pasek „Wróć do: …”');
+  d.querySelector('#h-dzis .hbk').click(); await tick();
+  ok(d.getElementById('h-zamknij').classList.contains('hit') && d.querySelector('#h-dzis .hback').hidden, 'powrót wraca do tematu wyjściowego i chowa pasek');
+  // automatyczne przeczytanie po czasie
+  w.HELP.readDelay = 60;
+  const t = d.getElementById('h-monety'); t.open = true; t.dispatchEvent(new w.Event('toggle')); await sleep(250);
+  ok(t.classList.contains('read'), 'temat otwarty dłużej niż próg liczy się jako przeczytany');
+  // wyszukiwarka nie oznacza
+  const sq = d.getElementById('hsq'); sq.value = 'sklepik'; sq.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(250);
+  const vis = [...d.querySelectorAll('#help details')].filter(x => !x.hidden);
+  ok(vis.length > 0 && vis.length <= 3 && vis.every(x => x.open) && vis.filter(x => x.id !== 'h-monety').every(x => !x.classList.contains('read')), 'rozwinięcie przez wyszukiwarkę nie oznacza tematów jako przeczytanych', vis.map(x => x.id + ':' + x.classList.contains('read')).join(','));
+  sq.value = ''; sq.dispatchEvent(new w.Event('input', { bubbles: true })); await tick();
+  // czyszczenie z potwierdzeniem
+  const before = JSON.parse(w.localStorage.getItem(KEY) || '[]').length;
+  d.querySelector('[data-clr="ask"]').click(); await tick();
+  ok(!!d.querySelector('[data-clr="yes"]') && /Usunąć wszystkie/.test(d.getElementById('hpa').textContent), 'czyszczenie pyta o potwierdzenie w stronie');
+  d.querySelector('[data-clr="no"]').click(); await tick();
+  ok(JSON.parse(w.localStorage.getItem(KEY)).length === before && before > 0, 'Anuluj nic nie usuwa');
+  d.querySelector('[data-clr="ask"]').click(); await tick(); d.querySelector('[data-clr="yes"]').click(); await tick();
+  ok(JSON.parse(w.localStorage.getItem(KEY)).length === 0 && d.querySelectorAll('#help details.read').length === 0, 'Tak, wyczyść: brak oznaczeń i pusty zapis');
+  ok(d.getElementById('hpt').textContent === `Przeczytano 0 z ${total}` && !d.querySelector('[data-clr="ask"]'), 'po czyszczeniu licznik 0 i brak przycisku czyszczenia');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  // zapis z poprzedniej sesji i ukończona ścieżka
+  const ids = []; { let c = map.find(m => m.start); while (c) { ids.push(c.id); c = map.find(m => m.id === c.next); } }
+  const b = await boot('pl', { seed: ids }); b.d.getElementById('hq').click(); await sleep(900);
+  ok(b.d.querySelectorAll('#help details.read').length === ids.length && /Kontynuuj: Zadanie z krokami/.test(b.d.querySelector('.hcont').textContent), 'zapisane przeczytane wracają po ponownym uruchomieniu; po pierwszej ścieżce „Kontynuuj” prowadzi do początku drugiej');
+  const all = []; for (const st0 of map.filter(m => m.start)) { let c = st0; while (c) { all.push(c.id); c = map.find(m => m.id === c.next); } }
+  const b2 = await boot('pl', { seed: all }); b2.d.getElementById('hq').click(); await sleep(900);
+  ok(/Wszystkie lekcje przeczytane/.test(b2.d.getElementById('hpa').textContent) && !b2.d.querySelector('.hcont'), 'po przeczytaniu wszystkich ścieżek „Kontynuuj” zastępuje napis „Wszystkie lekcje przeczytane”');
+  const c = await boot('en'); c.d.getElementById('hq').click(); await sleep(900);
+  ok(/^Read 0 of/.test(c.d.getElementById('hpt').textContent) && /Continue: What is Tuduś/.test(c.d.querySelector('.hcont').textContent) && c.d.querySelector('#h-czym .hnext').textContent.startsWith('Next:'), 'wersja angielska: licznik, Continue i Next');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H7] Druga ścieżka: Inne typy zadań');
+try {
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const typy = ['kroki', 'powtarzanie', 'licznik', 'data', 'godzina', 'kolejnosc', 'sprint'];
+  ok(typy.every(id => !!d.getElementById('h-' + id)), 'wszystkie 7 tematów grupy „Inne typy zadań” jest na liście');
+  ok(d.querySelector('#h-kroki .hstep').textContent === 'Krok 1 z 7' && d.querySelector('#h-sprint .hstep').textContent === 'Krok 7 z 7', 'druga ścieżka liczy własne kroki (1 z 7 … 7 z 7)');
+  ok(d.querySelector('#h-zapisz .hstep').textContent === 'Krok 3 z 10', 'pierwsza ścieżka nadal liczy 10 kroków');
+  ok(d.querySelector('#h-kolejnosc .hnext').textContent.startsWith('Dalej: Sprint') && !d.querySelector('#h-sprint .hnext'), '„Dalej” łączy tematy drugiej ścieżki, a sprint jest jej końcem');
+  ok(d.querySelector('.hg[data-g="typy"] .hgc').textContent === '0/7' && d.querySelector('.hg[data-g="typy"] span').textContent === 'Inne typy zadań', 'grupa ma własny tytuł i licznik 0/7');
+  ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona ({{ }})');
+  const sp = d.getElementById('h-sprint').textContent;
+  ok(/Kolejny sprint/.test(sp) && /Zadanie zrobione/.test(sp) && /Ukryj/.test(sp), 'lekcja o sprincie używa nazw z interfejsu (Kolejny sprint, Zadanie zrobione, Ukryj)');
+  ok(/Termin i powtarzanie/.test(d.getElementById('h-powtarzanie').textContent) && /Pokaż w Dzisiaj od dnia/.test(d.getElementById('h-data').textContent) && /Liczenie/.test(d.getElementById('h-licznik').textContent), 'lekcje używają nazw grup i pól formularza');
+  ok(!!d.querySelector('#h-oznaczenia a[data-hl="sprint"]'), 'w tabeli oznaczeń ⏱ jest link do sprintu');
+  ok(!d.querySelector('#h-kroki .hsee a[data-hl="powtarzanie"]'), '„Zobacz też” nie przeskakuje w obrębie ścieżki');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const b = await boot('en'); b.d.getElementById('hq').click(); await sleep(900);
+  ok(b.d.querySelector('#h-sprint summary .ht').textContent === 'Sprint: a countdown' && /Another sprint/.test(b.d.getElementById('h-sprint').textContent), 'wersja angielska grupy (tytuł i nazwy z interfejsu: Another sprint)');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);

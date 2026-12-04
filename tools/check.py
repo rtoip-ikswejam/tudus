@@ -123,6 +123,31 @@ def check_dir(d):
                     have = set(re.findall(r"^([a-z0-9_-]+):\{q:", t, re.M))
                     if set(ids) - have: err(f'{name}: pomoc {l}.js nie ma tematów z map.js: {sorted(set(ids) - have)}')
                     if have - set(ids): warn(f'{name}: pomoc {l}.js ma tematy spoza map.js: {sorted(have - set(ids))}')
+                ents = {m.group(1): m.group(2) for m in re.finditer(r"\{id:'([a-z0-9_-]+)'([^}]*)\}", hm)}
+                starts = [i for i, b in ents.items() if re.search(r"\bstart:1\b", b)]
+                nxt = {i: (re.search(r"next:'([a-z0-9_-]+)'", b) or [None, None])[1] for i, b in ents.items()}
+                chains, used, bad = [], set(), None
+                for st0 in starts:
+                    seen, cur = [], st0
+                    while cur and cur not in seen:
+                        seen.append(cur); cur = nxt.get(cur)
+                    if cur: bad = f'ścieżka (next) zapętla się na temacie {cur}'; break
+                    if used & set(seen): bad = f'ścieżki się zlewają: {sorted(used & set(seen))}'; break
+                    used |= set(seen); chains.append(seen)
+                if not starts: err(f'{name}: pomoc: brak tematu start:1 (początku ścieżki nauki)')
+                elif bad: err(f'{name}: pomoc: {bad}')
+                elif any(n and n not in ents for n in nxt.values()): err(f'{name}: pomoc: next wskazuje nieistniejący temat')
+                else:
+                    off = [i for i, n in nxt.items() if n and i not in used]
+                    if off: err(f'{name}: pomoc: tematy z next poza ścieżką od start:1: {off}')
+                    else: ok(f'pomoc: {len(chains)} ścieżki nauki ({", ".join(str(len(c)) for c in chains)} tematów) bez pętli')
+                if starts and not bad:
+                    fwd = [(i, r) for i in used for r in re.findall(r"'([a-z0-9_-]+)'", (re.search(r"rel:\[([^\]]*)\]", ents[i]) or [0, ''])[1]) if r in used]
+                    if fwd: warn(f'{name}: pomoc: „Zobacz też” w ścieżce wskazuje inny temat ścieżki (pomija kolejność): {fwd}')
+                many = [i for i, b in ents.items() if len(re.findall(r"'[a-z0-9_-]+'", (re.search(r"rel:\[([^\]]*)\]", b) or [0, ''])[1])) > 3]
+                if many: warn(f'{name}: pomoc: więcej niż 3 odnośniki „Zobacz też” w tematach: {many}')
+                uis = {l: set(re.findall(r'(?:^|[,{])(\w+):"', re.search(r"^ui:\{(.*)\},$", langs[l], re.M).group(1))) for l in langs}
+                if uis['pl'] != uis['en']: err(f'{name}: pomoc: różne klucze ui w pl.js i en.js: {sorted(uis["pl"] ^ uis["en"])}')
                 bad = [r for r in rel if r not in ids]
                 if bad: err(f'{name}: pomoc: powiązania (rel) wskazują nieistniejące tematy: {sorted(set(bad))}')
                 # kotwice w aplikacji i w treści
