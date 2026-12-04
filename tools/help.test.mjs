@@ -1,5 +1,6 @@
 // Test pomocy (test/help): przełącznik ? / ←, kotwice, wyszukiwarka, powrót, język EN, fallback.
-// Uruchomienie:  cd tools && node help.test.mjs
+// Uruchomienie:  cd tools && node help.test.mjs        (test)
+//                cd tools && TUDUS_DIR=. node help.test.mjs   (produkcja)
 import pkg from 'jsdom';
 const { JSDOM, ResourceLoader, VirtualConsole } = pkg;
 import fs from 'node:fs';
@@ -8,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'https://example.test', BASE = '/tudus/';
+// Katalog aplikacji: domyślnie test; TUDUS_DIR=. sprawdza produkcję (korzeń).
+const DIR = process.env.TUDUS_DIR || 'test', DIRP = DIR === '.' ? '' : DIR + '/';
 class Loader extends ResourceLoader {
   fetch(url) {
     const u = new URL(url);
@@ -20,9 +23,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function boot(lang, { hide = [], cfg = null } = {}) {
   const errors = [], vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e.message || e)));
-  const html = fs.readFileSync(path.join(ROOT, 'test', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, DIR, 'index.html'), 'utf8');
   const dom = new JSDOM(html, {
-    url: ORIGIN + BASE + 'test/', runScripts: 'dangerously', resources: new (class extends Loader {
+    url: ORIGIN + BASE + DIRP, runScripts: 'dangerously', resources: new (class extends Loader {
       fetch(url) {
         if (hide.some(h => url.endsWith(h))) return Promise.reject(new Error('404 ' + url));
         if (cfg && url.endsWith('help/map.js')) return super.fetch(url).then(b => Buffer.from(String(b).replace(/window\.HELPCFG=\{[^}]*\}/, 'window.HELPCFG=' + JSON.stringify(cfg))));

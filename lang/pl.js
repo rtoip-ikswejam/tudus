@@ -524,5 +524,7 @@
 "Usunąć z listy zakończone kroki: {n}?": "Usunąć z listy zakończone kroki: {n}?",
 "Usuń zakończone kroki ({n})": "Usuń zakończone kroki ({n})",
 "Wyczyść": "Wyczyść",
-"Wyczyść zakończone": "Wyczyść zakończone"
+"Wyczyść zakończone": "Wyczyść zakończone",
+"Pomoc": "Pomoc",
+"Nie udało się wczytać pomocy": "Nie udało się wczytać pomocy"
 };

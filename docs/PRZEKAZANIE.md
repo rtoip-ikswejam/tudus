@@ -1,4 +1,4 @@
-# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.25.5, test 1.32.0 (losowanie zadania na dziś, powód odłożenia; system kar bez oddechu, stała karta kartek i kary dnia, jedna kara dziennie, wirtualne dni))
+# Tuduś: przekazanie do nowej rozmowy (stan: produkcja 1.34.1 = test 1.34.1: pomoc w aplikacji z grupami tematów, kod QR, licencja MIT; wcześniej losowanie zadania na dziś, powód odłożenia, system kar, wirtualne dni w teście)
 
 ## Czym jest
 Prywatna aplikacja do zadań (PWA) na GitHub Pages. Jeden plik `index.html` (cała logika), dane w `localStorage`, bez serwera. Interfejs po polsku, tłumaczenia EN w `lang/*.js` (funkcja `tr('polski tekst')`, każdy nowy tekst musi mieć wpis w `lang/pl.js` i `lang/en.js`; `tools/check.py` pilnuje).

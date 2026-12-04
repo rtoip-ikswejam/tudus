@@ -524,5 +524,7 @@
 "Usunąć z listy zakończone kroki: {n}?": "Remove the completed steps from the list: {n}?",
 "Usuń zakończone kroki ({n})": "Remove completed steps ({n})",
 "Wyczyść": "Clear",
-"Wyczyść zakończone": "Clear completed"
+"Wyczyść zakończone": "Clear completed",
+"Pomoc": "Help",
+"Nie udało się wczytać pomocy": "Could not load the help"
 };

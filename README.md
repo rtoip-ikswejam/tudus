@@ -33,6 +33,7 @@ It is built around one idea: **do today's tasks, then look back at how it went.*
 - **Keeping the data small:** details (the log of done and failed entries, finished copies of recurring tasks, sprints) older than the number of weeks you choose in *Settings → Data* are folded into weekly statistics. Since 1.31.0 the per-title details inside those weekly statistics are folded too once a week is older than the longest Statistics window (a year), keeping only totals per reason, and finished pauses older than two years are dropped; nothing visible in Statistics changes. The archive can optionally be trimmed too (*Archive: delete tasks older than 12 or 6 months*, off by default, with a confirmation and a count). The same page shows how much browser storage is used.
 - **Clearing completed steps:** a task with steps (a shopping list, say) can grow long with bought items. Expand it and press **“Clear completed (n)”** to drop the finished steps and keep the rest; it asks first and is never automatic. When you postpone such a task there is also an unchecked option to remove the completed steps at the same time. The button appears for one-off tasks that have both finished and unfinished steps.
 - **Often postponed:** *Statistics* lists tasks postponed at least three times in the chosen period, with a calm hint (small steps, a 10-minute sprint, a concrete time, or letting the task go), and shows how many sprints and minutes you did.
+- **Built-in help (works offline):** a **?** button next to the list pills opens a searchable help inside the app (it turns into **←** to go back; switching a tab or list also closes it). Topics are grouped (*Meet Tuduś*, *Installation* with a QR code you can show to someone else, *First steps*, *More features*, *Commitments and penalties*, *About the app*), link to each other through a *Related* list and are readable even in the grey penalty mode. The help loads only when you first open it. Texts live in `help/pl.js` and `help/en.js`, the structure and the author's addresses in `help/map.js`; a topic can be opened directly from any place in the app with `data-a="hlp" data-topic="id"`.
 - **Diagnostics:** *Settings → Diagnostics* shows what is installed (app, offline files, server), whether an update is pending or was rejected, storage use, a data consistency check and a recent event log. A dot on the ⚙ icon appears when something needs attention. The log never contains task titles or notes.
 - **Daily counters:** a task such as “Drink water” with a target of 8 becomes one card with a **+1** button and a progress bar.
 - **Priorities by order:** move tasks up or down, or to the top, in today's list. Important tasks enter the list below the other important ones. In *To do*, new one-off tasks go to the top and repeating or scheduled ones to the bottom; rearrange them freely with **order**.
@@ -97,6 +98,9 @@ If an update does not arrive, open **Settings → Diagnostics → Check for upda
 | `sw.js` | Service worker: offline cache, update handling |
 | `manifest.json` | Install metadata (name, icons) |
 | `lang/pl.js`, `lang/en.js` | Interface texts, one file per language (keep the `lang` folder) |
+| `help/` | Built-in help: `help.js` (viewer), `map.js` (topic order, groups, author's addresses), `pl.js`, `en.js` (texts), `qr.js` (QR code library, see `THIRD-PARTY.md`) |
+| `doodle/` | Doodle of the day (see the feature description above) |
+| `LICENSE`, `THIRD-PARTY.md` | MIT licence of Tuduś and licences of third-party components |
 | `icon-180.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | App icons (the maskable one is a full-bleed version for Android) |
 
 ## Versioning
@@ -105,7 +109,7 @@ The version is set in two places that must always match: the `V` constant in `in
 
 ## Languages
 
-Interface texts live in `lang/pl.js` and `lang/en.js`: each file maps a source text (written in Polish) to the text shown in that language. The app uses one language at a time; the choice is stored on the device and is not part of the backup file. To add a language, copy `lang/en.js` to `lang/xx.js`, translate the values, add a `<script src="lang/xx.js">` line next to the others in `index.html`, add the file to the list in `sw.js` and add an option to the language selector (`id=lg`) in the settings view.
+Interface texts live in `lang/pl.js` and `lang/en.js`: each file maps a source text (written in Polish) to the text shown in that language. The app uses one language at a time; the choice is stored on the device and is not part of the backup file. To add a language, copy `lang/en.js` to `lang/xx.js`, translate the values, add a `<script src="lang/xx.js">` line next to the others in `index.html`, add the file to the list in `sw.js` and add an option to the language selector (`id=lg`) in the settings view. The help has its own texts: also copy `help/en.js` to `help/xx.js`, translate it and add the file to the list in `sw.js`.
 
 ## Local development
 
@@ -120,3 +124,9 @@ then open `http://localhost:8000` and use the browser's device toolbar (Ctrl+Shi
 ## Privacy
 
 No network requests are made, no analytics, no accounts. The only thing leaving your phone is a backup file that you choose to save and share.
+
+## License
+
+Tuduś is open source under the **MIT license** (see `LICENSE`): you may use, copy, modify, publish and distribute it, including your own versions, as long as you keep the copyright notice and the license text. Created by Piotr Majewski together with Claude (Anthropic). Third-party components are listed in `THIRD-PARTY.md`.
+
+Source and bug reports: https://github.com/rtoip-ikswejam/tudus
