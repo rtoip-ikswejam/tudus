@@ -67,7 +67,7 @@ try {
   ok(w.getComputedStyle(d.getElementById('main')).display === 'none' && w.getComputedStyle(d.getElementById('bar')).display === 'none', 'widok aplikacji i pasek dolny schowane');
   ok(d.querySelectorAll('#help details').length === w.HELPMAP.length, w.HELPMAP.length + ' tematów wyrenderowanych', String(d.querySelectorAll('#help details').length));
   ok(!!d.querySelector('header') && w.getComputedStyle(d.querySelector('header')).display !== 'none', 'pasek z listami i kartami nadal widoczny');
-  const kary = d.getElementById('h-kary').textContent;
+  const kary = d.getElementById('h-karyzasady').textContent;
   ok(kary.includes('Karna ławka') && !kary.includes('{{'), 'nazwy z interfejsu podstawione, brak {{ }}');
   ok(d.querySelectorAll('#help .hb b').length > 5, 'pogrubienia wyrenderowane');
   q.click(); await tick();
@@ -89,10 +89,10 @@ try {
   w.eval("helpGo('kopia')"); await tick();
   ok(d.getElementById('h-kopia').open && !d.getElementById('h-kary').classList.contains('hit'), 'przeskok do innego tematu przy otwartej pomocy');
   ok(d.body.classList.contains('help-on'), 'pomoc pozostała otwarta po przeskoku');
-  const rel = d.querySelector('#h-lawka .hsee a[data-hl="kartki"]');
-  ok(!!rel, '„Zobacz też” zawiera chip do kartek');
+  const rel = d.querySelector('#h-lawka .hsee a[data-hl="kary"]');
+  ok(!!rel, '„Zobacz też” zawiera chip do kar');
   rel.click(); await tick();
-  ok(d.getElementById('h-kartki').open, 'klik w powiązany temat rozwija go');
+  ok(d.getElementById('h-kary').open, 'klik w powiązany temat rozwija go');
   const s = d.getElementById('hsq');
   s.value = 'zolta'; s.dispatchEvent(new w.Event('input', { bubbles: true })); await tick();
   const vis = [...d.querySelectorAll('#help details')].filter(x => !x.hidden).map(x => x.id);
@@ -283,10 +283,10 @@ try {
   d.getElementById('hq').click(); await sleep(900);
   const ids4 = ['losuj', 'karyintro', 'zobowiazanie', 'kartki', 'kary'];
   ok(ids4.every(id => !!d.getElementById('h-' + id)) && !!d.getElementById('h-lawka'), 'lekcje losowania i kar oraz temat o ławce są na liście');
-  ok(d.querySelector('#h-losuj .hstep').textContent === 'Krok 1 z 5' && d.querySelector('#h-kary .hstep').textContent === 'Krok 5 z 5' && !d.querySelector('#h-kary .hnext'), 'czwarta ścieżka liczy 1 z 5 … 5 z 5, a „Karna ławka i kary” jest jej końcem');
-  ok(d.querySelector('#h-zobowiazanie .hnext').textContent.startsWith('Dalej: Żółte i czerwone kartki') && d.querySelector('#h-kartki .hnext').textContent.startsWith('Dalej: Karna ławka i kary'), 'przyciski „Dalej” łączą zobowiązanie, kartki i kary w kolejności');
+  ok(d.querySelector('#h-losuj .hstep').textContent === 'Krok 1 z 5' && d.querySelector('#h-kary .hstep').textContent === 'Krok 5 z 5' && !d.querySelector('#h-kary .hnext'), 'czwarta ścieżka liczy 1 z 5 … 5 z 5, a lekcja o karze i ławce jest jej końcem');
+  ok(d.querySelector('#h-zobowiazanie .hnext').textContent.startsWith('Dalej: Kartki: ostrzeżenia') && d.querySelector('#h-kartki .hnext').textContent.startsWith('Dalej: Kara i karna ławka'), 'przyciski „Dalej” łączą zobowiązanie, kartki i kary w kolejności');
   ok(!d.querySelector('#h-lawka .hnext') && !!d.querySelector('#h-lawka .hsee a.hchip[data-hl="kary"]'), 'temat „Jestem na karnej ławce” stoi poza ścieżką i linkuje do kar');
-  ok(d.querySelector('.hg[data-g="kary"] span').textContent === 'Losowanie i kary' && d.querySelector('.hg[data-g="kary"] .hgc').textContent === '0/6', 'grupa „Losowanie i kary” ma licznik 0/6');
+  ok(d.querySelector('.hg[data-g="kary"] span').textContent === 'Losowanie i kary' && d.querySelector('.hg[data-g="kary"] .hgc').textContent === '0/7', 'grupa „Losowanie i kary” ma licznik 0/7');
   ok(d.querySelector('#h-losowanie summary .ht').textContent === 'Losowanie: wszystkie zasady' && !!d.querySelector('#h-losuj .hsee a.hchip[data-hl="losowanie"]'), 'lekcja o losowaniu linkuje do pełnych zasad');
   const T = id => d.getElementById('h-' + id).textContent;
   ok(/Losowań tygodniowo/.test(T('losuj')) && /Nie losuj tego zadania/.test(T('losuj')) && /Karna ławka/.test(T('karyintro')), 'lekcje używają nazw z interfejsu (Losowań tygodniowo, Nie losuj tego zadania, Karna ławka)');
@@ -296,6 +296,33 @@ try {
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
   const c = await boot('en'); c.d.getElementById('hq').click(); await sleep(900);
   ok(c.d.querySelector('#h-losuj summary .ht').textContent === 'Drawing: Tuduś picks for you' && /Penalty box/.test(c.d.getElementById('h-karyintro').textContent) && c.d.querySelector('.hg[data-g="kary"] span').textContent === 'Draws and penalties', 'wersja angielska grupy (tytuły, Penalty box)');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H10] Dla ciekawych i uproszczone lekcje o karach');
+try {
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const T = id => d.getElementById('h-' + id).textContent;
+  const ids5 = ['aktualizacje', 'piaskownica', 'wirtualne', 'komputer'];
+  ok(ids5.every(id => !!d.getElementById('h-' + id)), 'cztery tematy grupy „Dla ciekawych” są na liście');
+  ok(d.querySelector('#h-aktualizacje .hstep').textContent === 'Krok 1 z 4' && d.querySelector('#h-komputer .hstep').textContent === 'Krok 4 z 4' && !d.querySelector('#h-komputer .hnext'), 'piąta ścieżka liczy 1 z 4 … 4 z 4, a podgląd z komputera jest jej końcem');
+  ok(d.querySelector('.hg[data-g="ciekawe"] span').textContent === 'Dla ciekawych' && d.querySelector('.hg[data-g="ciekawe"] .hgc').textContent === '0/4', 'grupa ma tytuł i licznik 0/4');
+  ok(/Środowisko testowe \(piaskownica\)/.test(T('piaskownica')) && /Przejdź na test/.test(T('piaskownica')) && /Wróć do wersji produkcyjnej/.test(T('piaskownica')) && /Odśwież kopię z produkcji/.test(T('piaskownica')), 'tryb testowy używa nazw przycisków z interfejsu');
+  ok(/Zamknij dobę/.test(T('wirtualne')) && /Zapisz zrzut/.test(T('wirtualne')) && /Przywróć zrzut/.test(T('wirtualne')) && /Wirtualne dni \(tylko test\)/.test(T('wirtualne')), 'wirtualne dni używają nazw przycisków z interfejsu');
+  ok(/Phone Link/.test(T('komputer')) && /scrcpy/.test(T('komputer')) && /dane są tylko w telefonie/.test(T('komputer')) && !!d.querySelector('#h-komputer a[data-hl="kopia"]'), 'podgląd z komputera: tylko nazwy rozwiązań, ostrzeżenie o danych i link do kopii');
+  ok(/nie ma|Osobnego „trybu szkoleniowego”/.test(T('piaskownica')), 'temat o teście mówi wprost, że osobnego trybu szkoleniowego nie ma');
+  // uproszczone lekcje
+  const len = id => T(id).length;
+  ok(len('zobowiazanie') < 900 && len('kartki') < 800 && len('kary') < 900, 'lekcje o zobowiązaniu, kartkach i karach są krótkie', [len('zobowiazanie'), len('kartki'), len('kary')].join('/'));
+  ok(/Zobowiązanie: 3 niewykonania z rzędu to kara/.test(T('zobowiazanie')) && /Karna ławka/.test(T('zobowiazanie')), 'lekcja o zobowiązaniu podaje dokładną nazwę pola z formularza');
+  ok(!!d.getElementById('h-karyzasady') && /jedną dziennie/.test(T('karyzasady')) && /archiwizować/.test(T('karyzasady')) && /nie są bolesne ani szkodliwe/.test(T('karyzasady')), 'pełne zasady są w osobnym temacie (jedna kara dziennie, archiwizacja, ostrzeżenie)');
+  ok(['zobowiazanie', 'kartki', 'kary'].every(id => !!d.querySelector(`#h-${id} .hsee a.hchip[data-hl="karyzasady"]`)), 'każda z trzech lekcji linkuje do pełnych zasad');
+  ok(!!d.querySelector('#h-kary a[data-hl="lawka"]') && !d.querySelector('#h-karyzasady .hstep'), 'lekcja o karach linkuje do ławki, a pełne zasady stoją poza ścieżką');
+  ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const b = await boot('en'); b.d.getElementById('hq').click(); await sleep(900);
+  ok(b.d.querySelector('#h-piaskownica summary .ht').textContent === 'Test mode: practise without risk' && /Close the day/.test(b.d.getElementById('h-wirtualne').textContent) && /Commitment: 3 misses in a row mean a penalty/.test(b.d.getElementById('h-zobowiazanie').textContent) && b.d.querySelector('.hg[data-g="ciekawe"] span').textContent === 'For the curious', 'wersja angielska grupy (nazwy z interfejsu: Close the day, nazwa pola zobowiązania)');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
