@@ -25,3 +25,5 @@ Ograniczenia: jsdom nie ma service workera ani prawdziwego localStorage z limite
 5. Przed pierwszym uruchomieniem nowego schematu danych: kopia zapasowa (Ustawienia → Zapisz kopię).
 
 - `node help.test.mjs`: pomoc (przełącznik ?/←, kotwice, wyszukiwarka, zamykanie przy zmianie karty, EN i fallback).
+- `node a11y.test.mjs`: dostępność w jsdom (aria-current na kartach, aria-pressed na listach, obszar komunikatów #live, rozmiar pól wyboru).
+- `node a11y.mjs [test|.]`: opcjonalny przegląd kontrastu i nazw kontrolek w prawdziwej przeglądarce (wymaga `npm i --no-save playwright` i Chromium; bez nich się pomija).

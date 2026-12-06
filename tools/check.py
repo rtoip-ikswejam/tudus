@@ -181,6 +181,47 @@ def check_dir(d):
             lt = rd('LICENSE')
             if '[WPISZ' in lt: warn('LICENSE: uzupełnij imię lub nick autora w wierszu Copyright')
         if not exists('THIRD-PARTY.md'): err('brak pliku THIRD-PARTY.md (licencje składników innych autorów)')
+    # 4e. kontrast kolorów skórek i palety bazowej (WCAG 1.4.3): tokeny tekstu i akcentów
+    if exists(pre + 'themes.js'):
+        try:
+            def _rgb(h):
+                h = h.strip().lstrip('#')
+                if len(h) == 3: h = ''.join(c * 2 for c in h)
+                return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+            def _lum(c):
+                f = lambda v: v / 255 / 12.92 if v / 255 <= .03928 else ((v / 255 + .055) / 1.055) ** 2.4
+                return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2])
+            def _cr(a, b):
+                x, y = sorted((_lum(a), _lum(b)), reverse=True)
+                return (x + .05) / (y + .05)
+            def _tok(block):
+                return {k: _rgb(v) for k, v in re.findall(r"--([a-z]+):\s*(#[0-9a-fA-F]{3,6})\b", block)}
+            # (para, minimum): akcenty mają zapas 5,0, bo na kartach i nagłówku tło jest lekko zabarwione akcentem
+            PAIRS = [('fg', 'bg', 4.5), ('mu', 'bg', 4.5), ('mu', 'cd', 4.5), ('bad', 'bg', 4.5),
+                     ('todo', 'bg', 5.0), ('prog', 'bg', 5.0), ('done', 'bg', 5.0), ('stat', 'bg', 5.0)]
+            sets = []
+            tj = rd(pre + 'themes.js')
+            for sk in re.split(r"\n  \{\n    id:", tj)[1:]:
+                sid = re.match(r"\s*'([a-z0-9_-]+)'", sk).group(1)
+                blocks = re.findall(r":root\s*\{([^}]*)\}", sk[sk.index('css:'):])
+                light = _tok(blocks[0]); sets.append((sid + ' (jasny)' if len(blocks) > 1 else sid, light))
+                if len(blocks) > 1: sets.append((sid + ' (ciemny)', {**light, **_tok(blocks[1])}))
+            bm = re.search(r":root\{([^}]*)\}", html); dm = re.search(r"prefers-color-scheme:dark\)\{:root\{([^}]*)\}", html)
+            if bm:
+                base = _tok(bm.group(1)); sets.append(('index.html (jasny)', base))
+                if dm: sets.append(('index.html (ciemny)', {**base, **_tok(dm.group(1))}))
+            bad = []
+            for sid, T in sets:
+                for a, b, mn in PAIRS:
+                    if a in T and b in T:
+                        r = _cr(T[a], T[b])
+                        if r < mn: bad.append(f'{sid}: --{a} na --{b} = {r:.2f}:1 (min {mn})')
+            if bad:
+                # produkcja (korzeń) dostaje te poprawki dopiero z wydaniem, więc tam to ostrzeżenie; w test/ to błąd
+                for b_ in bad: (warn if not pre else err)(f'{name}: kontrast kolorów: {b_}')
+            else: ok(f'kontrast kolorów: {len(sets)} zestawów tokenów (skórki, jasny i ciemny, paleta bazowa) spełnia WCAG AA')
+        except Exception as e: err(f'{name}: kontrola kontrastu kolorów: {e}')
+
     # 5. izolacja środowiska testowego
     if d == 'test':
         if "K=IS_TEST?'kanban-v1-test':'kanban-v1'" not in html: err('test: klucz danych K nie przełącza się na kanban-v1-test')

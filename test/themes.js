@@ -13,7 +13,7 @@ window.TUDUS_THEMES = [
       :root {
         --bg: #f6f4ef; --base: #f6f4ef; --fg: #1a1e29; --mu: #525866;
         --cd: #ffffff; --ln: #c5bfb2; --div: #b8b1a2;
-        --todo: #2b5b9e; --prog: #b86e0c; --done: #287247; --stat: #62469b; --bad: #b53826;
+        --todo: #2b5b9e; --prog: #96590a; --done: #287247; --stat: #62469b; --bad: #b53826;
         --r-card: 10px; --r-btn: 10px; --r-pill: 20px; --r-chk: 6px; --r-dlg: 14px;
         --shadow-card: none;
         --font-main: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -41,7 +41,7 @@ window.TUDUS_THEMES = [
       :root {
         --bg: #eef0f3; --base: #eef0f3; --fg: #111318; --mu: #49505e;
         --cd: #ffffff; --ln: #9aa3b2; --div: #8892a4;
-        --todo: #1d4ed8; --prog: #b45309; --done: #15803d; --stat: #6d28d9; --bad: #b91c1c;
+        --todo: #1d4ed8; --prog: #a44c08; --done: #137538; --stat: #6d28d9; --bad: #b91c1c;
         --r-card: 2px; --r-btn: 2px; --r-pill: 2px; --r-chk: 0px; --r-dlg: 2px;
         --shadow-card: 2px 2px 0px rgba(17, 19, 24, 0.12);
         --font-main: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
