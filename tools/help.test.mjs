@@ -204,7 +204,7 @@ try {
   const t = d.getElementById('h-monety'); t.open = true; t.dispatchEvent(new w.Event('toggle')); await sleep(250);
   ok(t.classList.contains('read'), 'temat otwarty dłużej niż próg liczy się jako przeczytany');
   // wyszukiwarka nie oznacza
-  const sq = d.getElementById('hsq'); sq.value = 'sklepik'; sq.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(250);
+  const sq = d.getElementById('hsq'); sq.value = 'wirujaca'; sq.dispatchEvent(new w.Event('input', { bubbles: true })); await sleep(250);
   const vis = [...d.querySelectorAll('#help details')].filter(x => !x.hidden);
   ok(vis.length > 0 && vis.length <= 3 && vis.every(x => x.open) && vis.filter(x => x.id !== 'h-monety').every(x => !x.classList.contains('read')), 'rozwinięcie przez wyszukiwarkę nie oznacza tematów jako przeczytanych', vis.map(x => x.id + ':' + x.classList.contains('read')).join(','));
   sq.value = ''; sq.dispatchEvent(new w.Event('input', { bubbles: true })); await tick();
@@ -304,10 +304,10 @@ try {
   const a = await boot('pl'), { d, w } = a;
   d.getElementById('hq').click(); await sleep(900);
   const T = id => d.getElementById('h-' + id).textContent;
-  const ids5 = ['aktualizacje', 'piaskownica', 'wirtualne', 'komputer'];
-  ok(ids5.every(id => !!d.getElementById('h-' + id)), 'cztery tematy grupy „Dla ciekawych” są na liście');
-  ok(d.querySelector('#h-aktualizacje .hstep').textContent === 'Krok 1 z 4' && d.querySelector('#h-komputer .hstep').textContent === 'Krok 4 z 4' && !d.querySelector('#h-komputer .hnext'), 'piąta ścieżka liczy 1 z 4 … 4 z 4, a podgląd z komputera jest jej końcem');
-  ok(d.querySelector('.hg[data-g="ciekawe"] span').textContent === 'Dla ciekawych' && d.querySelector('.hg[data-g="ciekawe"] .hgc').textContent === '0/4', 'grupa ma tytuł i licznik 0/4');
+  const ids5 = ['aktualizacje', 'diagnostyka', 'piaskownica', 'wirtualne', 'komputer'];
+  ok(ids5.every(id => !!d.getElementById('h-' + id)), 'pięć tematów grupy „Dla ciekawych” jest na liście');
+  ok(d.querySelector('#h-aktualizacje .hstep').textContent === 'Krok 1 z 5' && d.querySelector('#h-komputer .hstep').textContent === 'Krok 5 z 5' && !d.querySelector('#h-komputer .hnext'), 'piąta ścieżka liczy 1 z 5 … 5 z 5, a podgląd z komputera jest jej końcem');
+  ok(d.querySelector('.hg[data-g="ciekawe"] span').textContent === 'Dla ciekawych' && d.querySelector('.hg[data-g="ciekawe"] .hgc').textContent === '0/5', 'grupa ma tytuł i licznik 0/5');
   ok(/Środowisko testowe \(piaskownica\)/.test(T('piaskownica')) && /Przejdź na test/.test(T('piaskownica')) && /Wróć do wersji produkcyjnej/.test(T('piaskownica')) && /Odśwież kopię z produkcji/.test(T('piaskownica')), 'tryb testowy używa nazw przycisków z interfejsu');
   ok(/Zamknij dobę/.test(T('wirtualne')) && /Zapisz zrzut/.test(T('wirtualne')) && /Przywróć zrzut/.test(T('wirtualne')) && /Wirtualne dni \(tylko test\)/.test(T('wirtualne')), 'wirtualne dni używają nazw przycisków z interfejsu');
   ok(/Phone Link/.test(T('komputer')) && /scrcpy/.test(T('komputer')) && /dane są tylko w telefonie/.test(T('komputer')) && !!d.querySelector('#h-komputer a[data-hl="kopia"]'), 'podgląd z komputera: tylko nazwy rozwiązań, ostrzeżenie o danych i link do kopii');
@@ -323,6 +323,35 @@ try {
   ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
   const b = await boot('en'); b.d.getElementById('hq').click(); await sleep(900);
   ok(b.d.querySelector('#h-piaskownica summary .ht').textContent === 'Test mode: practise without risk' && /Close the day/.test(b.d.getElementById('h-wirtualne').textContent) && /Commitment: 3 misses in a row mean a penalty/.test(b.d.getElementById('h-zobowiazanie').textContent) && b.d.querySelector('.hg[data-g="ciekawe"] span').textContent === 'For the curious', 'wersja angielska grupy (nazwy z interfejsu: Close the day, nazwa pola zobowiązania)');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+
+console.log('\n[H11] Wygląd i porządek, Diagnostyka i poprawki z przeglądu pokrycia funkcji');
+try {
+  const a = await boot('pl'), { d, w } = a;
+  d.getElementById('hq').click(); await sleep(900);
+  const T = id => d.getElementById('h-' + id).textContent;
+  const ids6 = ['skorki', 'ustawienia', 'archiwum', 'szukanie'];
+  ok(ids6.every(id => !!d.getElementById('h-' + id)) && !!d.getElementById('h-diagnostyka'), 'nowe tematy (skórki, Ustawienia, archiwum, szukanie, diagnostyka) są na liście');
+  ok(d.querySelector('#h-skorki .hstep').textContent === 'Krok 1 z 4' && d.querySelector('#h-szukanie .hstep').textContent === 'Krok 4 z 4' && !d.querySelector('#h-szukanie .hnext'), 'ścieżka „Wygląd i porządek” liczy 1 z 4 … 4 z 4');
+  ok(d.querySelector('.hg[data-g="wyglad"] span').textContent === 'Wygląd i porządek' && d.querySelector('.hg[data-g="wyglad"] .hgc').textContent === '0/4', 'grupa ma tytuł i licznik 0/4');
+  ok(/Basic \(Klasyczny\)/.test(T('skorki')) && /Kwadratowy \(Precyzyjny\)/.test(T('skorki')) && /Cyberpunk 2077 \(Neon\)/.test(T('skorki')) && /Wybierz skórkę/.test(T('skorki')) && /Wygląd i język/.test(T('skorki')), 'skórki: trzy nazwy skórek i ścieżka Ustawienia → Wygląd i język → Wybierz skórkę');
+  ok(/ciemny zawsze/.test(T('skorki')) && /same przełączają się/.test(T('skorki')), 'skórki: wyjaśniają jasny/ciemny tryb (Cyberpunk zawsze ciemny)');
+  const groups = ['Listy i przyczyny', 'Monety i sklepik', 'Pauza', 'Karna ławka', 'Wygląd i język', 'Dane', 'Aplikacja i diagnostyka'];
+  ok(groups.every(g => T('ustawienia').includes(g)), 'mapa Ustawień wymienia wszystkie siedem grup');
+  ok(/Anuluj \(do archiwum\)/.test(T('archiwum')) && /Przywróć/.test(T('archiwum')) && /Zadanie idzie do archiwum/.test(T('archiwum')) && /Do zrobienia/.test(T('archiwum')), 'archiwum: anulowanie, przywracanie i decyzja po porażce, nazwy z interfejsu');
+  ok(/Szukaj zadań/.test(T('szukanie')) && /Szukaj pomysłów/.test(T('szukanie')), 'szukanie: oba pola wyszukiwania');
+  ok(['Ochrona przed usunięciem', 'Sprawdź spójność', 'Kopiuj raport', 'Zapisz raport', 'Ostatnie zdarzenia', 'Wyczyść dziennik'].every(x => T('diagnostyka').includes(x)) && d.querySelector('#h-aktualizacje .hnext').textContent.startsWith('Dalej: Diagnostyka'), 'diagnostyka: nazwy ekranu i przycisków, a „Aktualizacje” prowadzą do niej');
+  // poprawki w istniejących lekcjach
+  ok(/Zadanie idzie do archiwum/.test(T('nieudane')) && !!d.querySelector('#h-nieudane a[data-hl="archiwum"]'), 'lekcja „Nie zdążyłem” mówi, co dzieje się z zadaniem po porażce, i linkuje do archiwum');
+  ok(/Skuteczność/.test(T('zrobione')) && /czy wraca do/.test(T('zrobione')), '„Zrobione”: skuteczność i dokąd wraca Cofnij');
+  ok(/Tempo animacji/.test(T('doodle')) && /Pokazuj raz dziennie/.test(T('doodle')), 'doodle: tempo animacji i przełącznik „Pokazuj raz dziennie”');
+  ok(/Kup/.test(T('monety')) && /Sklepik/.test(T('monety')), 'monety: potwierdzenie zakupu');
+  ok(['aktualizacje', 'kontakt', 'piaskownica'].every(id => /Aplikacja i diagnostyka/.test(T(id))), 'ścieżki do Diagnostyki i trybu testowego zawierają grupę „Aplikacja i diagnostyka”');
+  ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const b = await boot('en'); b.d.getElementById('hq').click(); await sleep(900);
+  ok(b.d.querySelector('#h-skorki summary .ht').textContent === 'Skins: change how Tuduś looks' && /Square \(Crisp Grid\)/.test(b.d.getElementById('h-skorki').textContent) && /Cancel \(to archive\)/.test(b.d.getElementById('h-archiwum').textContent) && b.d.querySelector('.hg[data-g="wyglad"] span').textContent === 'Look and order', 'wersja angielska: skórki, nazwa przycisku anulowania i grupa');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
 
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
