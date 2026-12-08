@@ -256,10 +256,10 @@ console.log('\n[H8] Trzecia ścieżka: Przegląd i motywacja');
 try {
   const a = await boot('pl'), { d, w } = a;
   d.getElementById('hq').click(); await sleep(900);
-  const ids3 = ['przyczyny', 'zrobione', 'statystyki', 'bilans', 'doodle', 'pauza'];
-  ok(ids3.every(id => !!d.getElementById('h-' + id)), 'wszystkie 6 tematów grupy „Przegląd i motywacja” jest na liście');
-  ok(d.querySelector('#h-przyczyny .hstep').textContent === 'Krok 1 z 6' && d.querySelector('#h-pauza .hstep').textContent === 'Krok 6 z 6' && !d.querySelector('#h-pauza .hnext'), 'trzecia ścieżka liczy 1 z 6 … 6 z 6, a pauza jest jej końcem');
-  ok(d.querySelector('.hg[data-g="przeglad"] span').textContent === 'Przegląd i motywacja' && d.querySelector('.hg[data-g="przeglad"] .hgc').textContent === '0/6', 'grupa ma tytuł i licznik 0/6');
+  const ids3 = ['przyczyny', 'zrobione', 'statystyki', 'bilans', 'doodle', 'flow', 'pauza'];
+  ok(ids3.every(id => !!d.getElementById('h-' + id)), 'wszystkie 7 tematów grupy „Przegląd i motywacja” jest na liście');
+  ok(d.querySelector('#h-przyczyny .hstep').textContent === 'Krok 1 z 7' && d.querySelector('#h-pauza .hstep').textContent === 'Krok 7 z 7' && !d.querySelector('#h-pauza .hnext'), 'trzecia ścieżka liczy 1 z 7 … 7 z 7, a pauza jest jej końcem');
+  ok(d.querySelector('.hg[data-g="przeglad"] span').textContent === 'Przegląd i motywacja' && d.querySelector('.hg[data-g="przeglad"] .hgc').textContent === '0/7', 'grupa ma tytuł i licznik 0/7');
   const T = id => d.getElementById('h-' + id).textContent;
   ok(/Bez przyczyny \(uzupełnię później\)/.test(T('przyczyny')) && /Lista przyczyn/.test(T('przyczyny')) && /Listy i przyczyny/.test(T('przyczyny')), 'przyczyny: nazwy z okna porażki i z Ustawień');
   ok(/4 tygodnie/.test(T('statystyki')) && /13 tygodni/.test(T('statystyki')) && /Często odkładane/.test(T('statystyki')), 'statystyki: okresy i lista „Często odkładane”');

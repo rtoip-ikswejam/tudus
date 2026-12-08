@@ -43,6 +43,7 @@ const SCAN = () => {
     if (!shown(el)) return;
     const own = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim()).join(' ');
     if (!own || /^TEST$|trybie testowym|Wróć do wersji produkcyjnej|Odśwież kopię z produkcji|Awaryjny powrót/.test(own)) return;
+    if (el.matches(':disabled,[aria-disabled="true"]') || el.closest('button:disabled')) return; // WCAG 1.4.3: nieaktywne kontrolki są wyłączone z wymogu kontrastu
     const cs = getComputedStyle(el), fg = parse(cs.color); if (!fg) return;
     const bg = effBg(el), fgc = over({ ...fg, a: fg.a * opac(el) }, bg.c), r = ratio(fgc, bg.c);
     const px = parseFloat(cs.fontSize), large = px >= 24 || (px >= 18.66 && parseInt(cs.fontWeight) >= 700), need = large ? 3 : 4.5;
@@ -72,6 +73,11 @@ for (const scheme of ['light', 'dark']) for (const th of ['basic', 'square', 'cy
   for (const [tab, name] of [['todo', 'Do zrobienia'], ['done', 'Zrobione'], ['stat', 'Statystyki']]) { await pg.click(`.tab[data-tab="${tab}"]`); await check(name); }
   await pg.click('.gear'); await pg.waitForTimeout(300); await pg.evaluate(() => document.querySelectorAll('.set details').forEach(d => d.open = true)); await check('Ustawienia');
   await pg.click('.tab[data-tab="prog"]');
+  if (await pg.$('#fq')) { await pg.click('#fq'); await pg.waitForTimeout(500);
+    for (const t of ['Dobrze mi idzie, gdy mam krótką listę.', 'Wciągnęło mnie, bo zacząłem od ciekawego fragmentu.']) { await pg.fill('#fnew', t); await pg.click('#fadd'); await pg.waitForTimeout(150); }
+    await pg.click('#flst [data-f="ed"]'); await pg.waitForTimeout(150); await check('Strefa Flow (edycja)');
+    await pg.click('#flst [data-f="no"]'); await pg.click('#flst [data-f="dl"]'); await pg.waitForTimeout(150); await check('Strefa Flow (usuwanie)');
+    await pg.click('#flst [data-f="no"]'); await check('Strefa Flow'); await pg.click('#fq'); await pg.waitForTimeout(200); }
   if (await pg.$('#hq')) { await pg.click('#hq'); await pg.waitForTimeout(700); await pg.evaluate("helpGo('zamknij')"); await pg.waitForTimeout(400); await check('Pomoc'); }
   await ctx.close();
 }

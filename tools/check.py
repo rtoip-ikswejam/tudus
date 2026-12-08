@@ -68,7 +68,7 @@ def check_dir(d):
         en = set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*:', rd(pre + 'lang/en.js'), re.M))
         pl = set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*:', rd(pre + 'lang/pl.js'), re.M)) if exists(pre + 'lang/pl.js') else en
         if en != pl: warn(f'{name}: lang/pl.js i lang/en.js mają różne klucze ({len(en ^ pl)} różnic)')
-        used = set(re.findall(r"\btr\('((?:[^'\\]|\\.)*)'", html))
+        used = set(re.findall(r"\btr\('((?:[^'\\]|\\.)*)'", html + (rd(pre + 'flow/flow.js') if exists(pre + 'flow/flow.js') else '')))
         used = {u.replace("\\'", "'").replace('\\\\', '\\') for u in used}
         unk = sorted(u for u in used if u.replace('"', '\\"') not in en and u not in en)
         if unk: warn(f'{name}: {len(unk)} tekstów w tr() bez tłumaczenia EN, np.: {unk[:3]}')

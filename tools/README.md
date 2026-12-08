@@ -27,3 +27,4 @@ Ograniczenia: jsdom nie ma service workera ani prawdziwego localStorage z limite
 - `node help.test.mjs`: pomoc (przełącznik ?/←, kotwice, wyszukiwarka, zamykanie przy zmianie karty, EN i fallback).
 - `node a11y.test.mjs`: dostępność w jsdom (aria-current na kartach, aria-pressed na listach, obszar komunikatów #live, rozmiar pól wyboru).
 - `node a11y.mjs [test|.]`: opcjonalny przegląd kontrastu i nazw kontrolek w prawdziwej przeglądarce (wymaga `npm i --no-save playwright` i Chromium; bez nich się pomija).
+- `node flow.test.mjs`: Strefa Flow (✦, zapisywanie, edycja, usuwanie, szukanie, kopia zapasowa, spójność, współpraca z Pomocą i przyciskiem Wstecz).

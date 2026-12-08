@@ -1,4 +1,4 @@
-const VER = '1.41.0';
+const VER = '1.42.0';
 const IS_TEST = /\/test(\/|$)/.test(self.registration.scope);
 const C = (IS_TEST ? 'kanban-test-' : 'kanban-') + VER;
 const DIAG = IS_TEST ? 'kanban-diag-test' : 'kanban-diag';
@@ -7,7 +7,8 @@ const OPT = [
   'manifest.json', 'themes.js', 'lang/pl.js', 'lang/en.js',
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'doodle/manifest.json', 'doodle/engine.js', 'doodle/teksty/pl.js', 'doodle/teksty/en.js',
-  'help/help.js', 'help/map.js', 'help/pl.js', 'help/en.js', 'help/qr.js'
+  'help/help.js', 'help/map.js', 'help/pl.js', 'help/en.js', 'help/qr.js',
+  'flow/flow.js'
 ];
 const fresh = u => new Request(u, { cache: 'reload' });
 const cacheRx = IS_TEST ? /^kanban-test-\d/ : /^kanban-\d/;
