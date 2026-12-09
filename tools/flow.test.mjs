@@ -185,5 +185,100 @@ try {
   ok(b.d.getElementById('fq').getAttribute('aria-label') === 'Flow Zone', 'po zamknięciu etykieta przycisku wraca do „Flow Zone”');
 } catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
 
+
+// pomocniczy parser CSV (RFC 4180) do sprawdzania pliku
+const parseCsv = (txt, sep) => { const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) { const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ''; }
+    else if (c === '\r' && txt[i + 1] === '\n') { row.push(f); rows.push(row); row = []; f = ''; i++; }
+    else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); } return rows; };
+const readBytes = (w, b) => new Promise(res => { const fr = new w.FileReader(); fr.onload = () => res(Buffer.from(new Uint8Array(fr.result))); fr.onerror = () => res(Buffer.alloc(0)); fr.readAsArrayBuffer(b); });
+const readBlob = async (w, b) => (await readBytes(w, b)).toString('utf8');
+const seedRaw = (w, n) => { const j = JSON.parse(w.localStorage.getItem(KEY) || '{}'); const base = Date.UTC(2026, 0, 1, 8, 30);
+  j.flow = Array.from({ length: n }, (_, i) => ({ id: 'id' + i, t: 'zapisek numer ' + i, ts: base + i * 86400000 })); return JSON.stringify(j); };
+
+console.log('\n[F6] Stronicowanie listy (po 50)');
+try {
+  const seed = await boot('pl'); const raw = seedRaw(seed.w, 120);
+  const a = await boot('pl', { raw }), { d, w } = a;
+  d.getElementById('fq').click(); await sleep(600);
+  const arts = () => d.querySelectorAll('#flst article').length, more = () => d.querySelector('#flst [data-f="more"]');
+  ok(arts() === 50 && d.getElementById('fcnt').textContent === 'Zapiski: 120', 'na starcie widać 50 najnowszych zapisków, licznik pokazuje wszystkie (120)');
+  ok(/numer 119/.test(d.querySelector('#flst article').textContent) && !/numer 69\b/.test(d.getElementById('flst').textContent), 'widoczne są najnowsze (od numeru 119 w dół)');
+  ok(!!more() && /\(70\)/.test(more().textContent), 'przycisk „Pokaż starsze zapiski (70)” pokazuje, ile zostało');
+  more().click(); await tick();
+  ok(arts() === 100 && /\(20\)/.test(more().textContent), 'po kliknięciu widać 100 zapisków, zostało 20');
+  more().click(); await tick();
+  ok(arts() === 120 && !more(), 'po drugim kliknięciu widać wszystkie, przycisk znika');
+  type(d, w, 'fsq', 'zapisek numer'); await tick();
+  ok(d.getElementById('fcnt').textContent === 'Znaleziono: 120 z 120' && arts() === 50 && !!more(), 'szukanie też jest stronicowane (120 trafień, widać 50) i pokazuje „Znaleziono: n z m”', d.getElementById('fcnt').textContent);
+  type(d, w, 'fsq', 'numer 11'); await tick();
+  ok(d.getElementById('fcnt').textContent === 'Znaleziono: 11 z 120' && arts() === 11 && !more(), 'wąskie szukanie („numer 11”: 11 i 110-119) pokazuje 11 trafień bez przycisku „Pokaż starsze”', d.getElementById('fcnt').textContent);
+  type(d, w, 'fsq', ''); await tick();
+  ok(arts() === 50, 'wyczyszczenie szukania wraca do pierwszej strony (50)');
+  await add(d, w, 'nowy po zalaniu'); 
+  ok(/nowy po zalaniu/.test(d.querySelector('#flst article').textContent) && d.getElementById('fcnt').textContent === 'Zapiski: 121', 'nowy zapisek trafia na górę, licznik 121');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[F7] Eksport CSV');
+try {
+  const seed = await boot('pl'); const base = JSON.parse(seed.w.localStorage.getItem(KEY) || '{}');
+  base.flow = [
+    { id: 'c', t: 'Trzeci, z "cudzysłowem" i przecinkiem, oraz średnikiem; ok', ts: Date.UTC(2026, 2, 3, 10, 5), ed: Date.UTC(2026, 2, 4, 9, 0) },
+    { id: 'a', t: 'Pierwszy', ts: Date.UTC(2026, 0, 1, 8, 30) },
+    { id: 'b', t: '=SUM(A1:A9) formuła', ts: Date.UTC(2026, 1, 2, 12, 0) },
+    { id: 'd', t: 'Linia pierwsza\nlinia druga', ts: Date.UTC(2026, 3, 5, 23, 59) },
+    { id: 'e', t: '+48 600 100 200', ts: Date.UTC(2026, 3, 6, 6, 0) }];
+  const a = await boot('pl', { raw: JSON.stringify(base) }), { d, w } = a;
+  d.getElementById('fq').click(); await sleep(600);
+  ok(!d.getElementById('fcsvb').hidden && /Eksportuj CSV/.test(d.getElementById('fcsvb').textContent) && d.getElementById('fcsvc').hidden, 'przycisk „Eksportuj CSV” jest widoczny, wybór separatora jeszcze nie');
+  d.getElementById('fcsvb').click(); await tick();
+  ok(!d.getElementById('fcsvc').hidden && d.querySelectorAll('#fcsvc [data-f="csvgo"]').length === 2 && /niezaszyfrowany/.test(d.getElementById('fcsvc').textContent), 'po kliknięciu widać dwa separatory i uwagę o braku szyfrowania');
+  d.querySelector('#fcsvc [data-sep=","]').click(); await tick();
+  const bytes = await readBytes(w, a.blobs[a.blobs.length - 1]), txt = bytes.toString('utf8');
+  ok(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF && txt.endsWith('\r\n') && (txt.match(/\r\n/g) || []).length === 6 && a.blobs[a.blobs.length - 1].type === 'text/csv;charset=utf-8', 'plik ma BOM UTF-8 (bajty EF BB BF), końce linii CRLF i typ text/csv', bytes.slice(0, 3).toString('hex'));
+  const rows = parseCsv(txt.slice(1), ',');
+  ok(rows[0].join(',') === 'id,date,time,hour,weekday,created_utc,edited_utc,length,text' && rows.length === 6, 'nagłówek i 5 wierszy danych', rows[0].join('|') + ' / ' + rows.length);
+  ok(rows.slice(1).map(r => r[0]).join('') === 'abcde', 'wiersze są od najstarszego do najnowszego');
+  const r3 = rows[3];
+  ok(r3[8] === 'Trzeci, z "cudzysłowem" i przecinkiem, oraz średnikiem; ok', 'przecinki i cudzysłowy w tekście zachowane (poprawne cytowanie)', r3[8]);
+  ok(rows[4][8] === 'Linia pierwsza\nlinia druga', 'znak nowej linii w tekście zachowany w jednym polu');
+  ok(rows[2][8] === "'=SUM(A1:A9) formuła" && rows[5][8] === "'+48 600 100 200", 'tekst zaczynający się od = lub + dostaje apostrof (ochrona przed formułami w arkuszu)', rows[2][8] + ' / ' + rows[5][8]);
+  ok(rows[1][5] === '2026-01-01T08:30:00.000Z' && rows[3][6] === '2026-03-04T09:00:00.000Z' && rows[1][6] === '', 'daty UTC w ISO; kolumna edited_utc pusta, gdy zapisek nie był zmieniany');
+  const dd = new Date(Date.UTC(2026, 0, 1, 8, 30)), p2 = n => String(n).padStart(2, '0');
+  ok(rows[1][1] === `${dd.getFullYear()}-${p2(dd.getMonth() + 1)}-${p2(dd.getDate())}` && rows[1][2] === `${p2(dd.getHours())}:${p2(dd.getMinutes())}` && +rows[1][3] === dd.getHours() && +rows[1][4] === (dd.getDay() || 7), 'kolumny date, time, hour i weekday (1=poniedziałek) zgadzają się z czasem lokalnym');
+  ok(+rows[1][7] === 'Pierwszy'.length && +rows[3][7] === base.flow[0].t.length, 'kolumna length to liczba znaków tekstu');
+  ok(/zapiski: 5/.test(d.getElementById('live').textContent) && d.getElementById('fcsvc').hidden, 'po eksporcie komunikat „Wyeksportowano zapiski: 5”, wybór separatora się chowa');
+  // średnik
+  d.getElementById('fcsvb').click(); await tick(); d.querySelector('#fcsvc [data-sep=";"]').click(); await tick();
+  const txt2 = await readBlob(w, a.blobs[a.blobs.length - 1]); const rows2 = parseCsv(txt2.slice(1), ';');
+  ok(rows2[0].join(';') === 'id;date;time;hour;weekday;created_utc;edited_utc;length;text' && rows2[3][8] === base.flow[0].t && rows2.length === 6, 'wariant ze średnikiem: poprawny nagłówek, a tekst z przecinkami i średnikiem odczytany bez zmian');
+  ok(JSON.stringify(a.w.eval('S.flow.length')) === '5', 'eksport niczego nie usuwa ani nie zmienia w danych');
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+  const e = await boot('pl'); e.d.getElementById('fq').click(); await sleep(500);
+  ok(e.d.getElementById('fcsvb').hidden, 'przy pustej liście przycisk eksportu jest ukryty');
+  const en = await boot('en', { raw: JSON.stringify(base) }); en.d.getElementById('fq').click(); await sleep(500);
+  ok(/Export CSV/.test(en.d.getElementById('fcsvb').textContent), 'wersja angielska: Export CSV');
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
+console.log('\n[F8] Diagnostyka: zapiski, raport i podpowiedź o pamięci');
+try {
+  const seed = await boot('pl'); const raw = seedRaw(seed.w, 7);
+  const a = await boot('pl', { raw }), { d, w } = a;
+  const view = w.eval('vDiag()');
+  ok(/Zapiski Strefy Flow: 7 \(\d+ KB\)/.test(view), 'widok Pamięć pokazuje liczbę zapisków i ich rozmiar', (view.match(/Zapiski Strefy Flow[^<]*/) || [''])[0]);
+  ok(!/Pamięć przeglądarki się zapełnia/.test(view), 'przy małym zużyciu pamięci nie ma podpowiedzi o zapełnianiu');
+  ok(/, flow 7, /.test(w.eval('dgReport()')), 'raport diagnostyczny ma liczbę zapisków (flow 7), bez treści zapisków', (w.eval('dgReport()').match(/Data: [^\n]*/) || [''])[0]);
+  ok(!/zapisek numer/.test(w.eval('dgReport()')), 'raport nie zawiera treści zapisków');
+  w.localStorage.setItem('zz-filler', 'x'.repeat(3300000));
+  const view2 = w.eval('vDiag()');
+  ok(/Pamięć przeglądarki się zapełnia/.test(view2) && /eksport zapisków do CSV/.test(view2), 'od 60% pamięci pojawia się podpowiedź (kopia, porządkowanie danych, eksport CSV)');
+  ok(w.eval('storagePct()') >= 60 && w.eval('dgStatus()') !== 'g', 'kropka przy ⚙ przestaje być zielona od 60% (istniejący mechanizm)', String(w.eval('dgStatus()')));
+  ok(a.errors.length === 0, 'brak błędów skryptu', a.errors.join(' | '));
+} catch (e) { ok(false, 'sekcja przerwana wyjątkiem', String(e.stack).split('\n').slice(0, 3).join(' / ')); }
+
 console.log(`\nWynik: ${pass} ok, ${fail} błędów`);
 process.exit(fail ? 1 : 0);

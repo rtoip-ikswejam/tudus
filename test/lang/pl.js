@@ -549,5 +549,15 @@
 "Łatwiej zaczynam, kiedy…": "Łatwiej zaczynam, kiedy…",
 "Wciągnęło mnie, bo…": "Wciągnęło mnie, bo…",
 "Pomaga mi, że…": "Pomaga mi, że…",
-"Zauważyłem, że…": "Zauważyłem, że…"
+"Zauważyłem, że…": "Zauważyłem, że…",
+"Pokaż starsze zapiski ({n})": "Pokaż starsze zapiski ({n})",
+"Znaleziono: {n} z {m}": "Znaleziono: {n} z {m}",
+"Eksportuj CSV": "Eksportuj CSV",
+"Separator pól w pliku CSV:": "Separator pól w pliku CSV:",
+"Przecinek (Arkusze Google, Python)": "Przecinek (Arkusze Google, Python)",
+"Średnik (polski Excel)": "Średnik (polski Excel)",
+"To zwykły plik tekstowy, niezaszyfrowany.": "To zwykły plik tekstowy, niezaszyfrowany.",
+"Wyeksportowano zapiski: {n}": "Wyeksportowano zapiski: {n}",
+"Zapiski Strefy Flow: {n} ({kb} KB)": "Zapiski Strefy Flow: {n} ({kb} KB)",
+"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV."
 };

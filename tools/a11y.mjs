@@ -77,7 +77,7 @@ for (const scheme of ['light', 'dark']) for (const th of ['basic', 'square', 'cy
     for (const t of ['Dobrze mi idzie, gdy mam krótką listę.', 'Wciągnęło mnie, bo zacząłem od ciekawego fragmentu.']) { await pg.fill('#fnew', t); await pg.click('#fadd'); await pg.waitForTimeout(150); }
     await pg.click('#flst [data-f="ed"]'); await pg.waitForTimeout(150); await check('Strefa Flow (edycja)');
     await pg.click('#flst [data-f="no"]'); await pg.click('#flst [data-f="dl"]'); await pg.waitForTimeout(150); await check('Strefa Flow (usuwanie)');
-    await pg.click('#flst [data-f="no"]'); await check('Strefa Flow'); await pg.click('#fq'); await pg.waitForTimeout(200); }
+    await pg.click('#flst [data-f="no"]'); await check('Strefa Flow'); await pg.click('#fcsvb'); await pg.waitForTimeout(150); await check('Strefa Flow (eksport CSV)'); await pg.click('#fq'); await pg.waitForTimeout(200); }
   if (await pg.$('#hq')) { await pg.click('#hq'); await pg.waitForTimeout(700); await pg.evaluate("helpGo('zamknij')"); await pg.waitForTimeout(400); await check('Pomoc'); }
   await ctx.close();
 }

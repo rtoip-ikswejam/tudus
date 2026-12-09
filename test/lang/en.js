@@ -549,5 +549,15 @@
 "Łatwiej zaczynam, kiedy…": "It is easier for me to start when…",
 "Wciągnęło mnie, bo…": "I got absorbed because…",
 "Pomaga mi, że…": "It helps me that…",
-"Zauważyłem, że…": "I noticed that…"
+"Zauważyłem, że…": "I noticed that…",
+"Pokaż starsze zapiski ({n})": "Show older notes ({n})",
+"Znaleziono: {n} z {m}": "Found: {n} of {m}",
+"Eksportuj CSV": "Export CSV",
+"Separator pól w pliku CSV:": "Field separator in the CSV file:",
+"Przecinek (Arkusze Google, Python)": "Comma (Google Sheets, Python)",
+"Średnik (polski Excel)": "Semicolon (Excel in Polish regional settings)",
+"To zwykły plik tekstowy, niezaszyfrowany.": "This is a plain text file and it is not encrypted.",
+"Wyeksportowano zapiski: {n}": "Notes exported: {n}",
+"Zapiski Strefy Flow: {n} ({kb} KB)": "Flow Zone notes: {n} ({kb} KB)",
+"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Browser storage is filling up. Make a backup, consider the data cleanup in Settings (Data) and export your notes to CSV."
 };
