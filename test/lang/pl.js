@@ -559,5 +559,10 @@
 "To zwykły plik tekstowy, niezaszyfrowany.": "To zwykły plik tekstowy, niezaszyfrowany.",
 "Wyeksportowano zapiski: {n}": "Wyeksportowano zapiski: {n}",
 "Zapiski Strefy Flow: {n} ({kb} KB)": "Zapiski Strefy Flow: {n} ({kb} KB)",
-"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV."
+"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.",
+"Wznów": "Wznów",
+"Pauza od {h}": "Pauza od {h}",
+"Sprint wstrzymany. Czas nie płynie, a ekran może zgasnąć.": "Sprint wstrzymany. Czas nie płynie, a ekran może zgasnąć.",
+"Sprint jest wstrzymany. Wznów go albo przerwij.": "Sprint jest wstrzymany. Wznów go albo przerwij.",
+"Sprint wstrzymany: zostało {t}": "Sprint wstrzymany: zostało {t}"
 };

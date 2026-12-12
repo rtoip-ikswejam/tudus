@@ -242,7 +242,7 @@ try {
   ok(d.querySelector('.hg[data-g="typy"] .hgc').textContent === '0/7' && d.querySelector('.hg[data-g="typy"] span').textContent === 'Inne typy zadań', 'grupa ma własny tytuł i licznik 0/7');
   ok(!/\{\{|\}\}/.test(d.getElementById('help').textContent), 'żadna nazwa interfejsu nie została niepodstawiona ({{ }})');
   const sp = d.getElementById('h-sprint').textContent;
-  ok(/Kolejny sprint/.test(sp) && /Zadanie zrobione/.test(sp) && /Ukryj/.test(sp), 'lekcja o sprincie używa nazw z interfejsu (Kolejny sprint, Zadanie zrobione, Ukryj)');
+  ok(/Kolejny sprint/.test(sp) && /Zadanie zrobione/.test(sp) && /Ukryj/.test(sp) && /Pauza/.test(sp) && /Wznów/.test(sp) && /⏸/.test(sp), 'lekcja o sprincie używa nazw z interfejsu (Kolejny sprint, Zadanie zrobione, Ukryj, Pauza, Wznów) i opisuje znaczek ⏸');
   ok(/Termin i powtarzanie/.test(d.getElementById('h-powtarzanie').textContent) && /Pokaż w Dzisiaj od dnia/.test(d.getElementById('h-data').textContent) && /Liczenie/.test(d.getElementById('h-licznik').textContent), 'lekcje używają nazw grup i pól formularza');
   ok(!!d.querySelector('#h-oznaczenia a[data-hl="sprint"]'), 'w tabeli oznaczeń ⏱ jest link do sprintu');
   ok(!d.querySelector('#h-kroki .hsee a[data-hl="powtarzanie"]'), '„Zobacz też” nie przeskakuje w obrębie ścieżki');

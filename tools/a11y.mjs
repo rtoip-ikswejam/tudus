@@ -73,6 +73,10 @@ for (const scheme of ['light', 'dark']) for (const th of ['basic', 'square', 'cy
   for (const [tab, name] of [['todo', 'Do zrobienia'], ['done', 'Zrobione'], ['stat', 'Statystyki']]) { await pg.click(`.tab[data-tab="${tab}"]`); await check(name); }
   await pg.click('.gear'); await pg.waitForTimeout(300); await pg.evaluate(() => document.querySelectorAll('.set details').forEach(d => d.open = true)); await check('Ustawienia');
   await pg.click('.tab[data-tab="prog"]');
+  if (await pg.evaluate("typeof sprintPause==='function'")) { await pg.evaluate("sprintStart(S.tasks[0],10)"); await pg.waitForTimeout(400); await check('Sprint');
+    await pg.click('#sppz'); await pg.waitForTimeout(250); await check('Sprint (pauza)');
+    await pg.click('#sprh'); await pg.waitForTimeout(250); await check('Sprint ukryty (znaczek ⏸)');
+    await pg.evaluate("sprintRun()"); await pg.waitForTimeout(200); await pg.click('#spcn'); await pg.waitForTimeout(150); await pg.evaluate("S.sprint=null;save();sprClose()"); await pg.waitForTimeout(200); }
   if (await pg.$('#fq')) { await pg.click('#fq'); await pg.waitForTimeout(500);
     for (const t of ['Dobrze mi idzie, gdy mam krótką listę.', 'Wciągnęło mnie, bo zacząłem od ciekawego fragmentu.']) { await pg.fill('#fnew', t); await pg.click('#fadd'); await pg.waitForTimeout(150); }
     await pg.click('#flst [data-f="ed"]'); await pg.waitForTimeout(150); await check('Strefa Flow (edycja)');
