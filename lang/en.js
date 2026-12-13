@@ -559,5 +559,10 @@
 "To zwykły plik tekstowy, niezaszyfrowany.": "This is a plain text file and it is not encrypted.",
 "Wyeksportowano zapiski: {n}": "Notes exported: {n}",
 "Zapiski Strefy Flow: {n} ({kb} KB)": "Flow Zone notes: {n} ({kb} KB)",
-"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Browser storage is filling up. Make a backup, consider the data cleanup in Settings (Data) and export your notes to CSV."
+"Pamięć przeglądarki się zapełnia. Zrób kopię zapasową, rozważ porządkowanie danych w Ustawieniach (Dane) i eksport zapisków do CSV.": "Browser storage is filling up. Make a backup, consider the data cleanup in Settings (Data) and export your notes to CSV.",
+"Wznów": "Resume",
+"Pauza od {h}": "Paused since {h}",
+"Sprint wstrzymany. Czas nie płynie, a ekran może zgasnąć.": "Sprint paused. The time is not running and the screen may turn off.",
+"Sprint jest wstrzymany. Wznów go albo przerwij.": "The sprint is paused. Resume it or stop it.",
+"Sprint wstrzymany: zostało {t}": "Sprint paused: {t} left"
 };
